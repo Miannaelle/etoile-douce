@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le planner d'Orianne</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<meta name="claude:search" content="Un planner personnel de bien-être : missions du jour, semaine type, coachs qui répondent (sport, assiette, sommeil, santé, moral), humeur, roue de la vie, jardin, paperasse et suivi d'écriture. Cartes en verre dépoli sur un ciel qui change de couleur selon l'heure : pêche le matin, menthe l'après-midi, lavande le soir, bleu nuit la nuit. Ressemble à un bullet journal ou un habit tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap">
+<style>
+:root{--bg:#18111f;--paper:#211829;--ink:#f1eaf4;--sub:#b2a3c0;--gold:#d9b77f;--acc:#d9b77f;--line:rgba(217,183,127,.28);--chip:rgba(255,255,255,.04);--card:#211829;--on:#18111f;color-scheme:dark}
+body[data-m=matin]{--bg:#1e1412;--paper:#2a1c19;--ink:#f6ebe2;--sub:#c0a597;--gold:#e8b994;--acc:#e8b994;--line:rgba(232,185,148,.28);--card:#2a1c19;--on:#1e1412}
+body[data-m=aprem]{--bg:#0f1b17;--paper:#17271f;--ink:#eef3ec;--sub:#a2b8ab;--gold:#d8bd7e;--acc:#d8bd7e;--line:rgba(216,189,126,.28);--card:#17271f;--on:#0f1b17}
+body[data-m=nuit]{--bg:#0b1020;--paper:#121a30;--ink:#f2ecdd;--sub:#a7abc2;--gold:#d3b47c;--acc:#d3b47c;--line:rgba(211,180,124,.28);--card:#121a30;--on:#0b1020}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:300 16px/1.6 Jost,system-ui,sans-serif;overflow-x:clip;min-height:100vh;transition:background .8s,color .8s}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-m="soir">
+<style>
+#sky{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;background:radial-gradient(90% 60% at 85% 0%,color-mix(in srgb,var(--gold) 14%,transparent),transparent 70%),var(--bg);transition:background .8s}
+#sky::after{content:'';position:absolute;inset:0;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+[hidden]{display:none!important}
+.bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9),rgba(255,255,255,.25) 30%,rgba(255,255,255,.05) 62%,rgba(255,255,255,.35) 70%,transparent 72%);animation:fl 14s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-26px) translateX(10px)}}
+.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:0;animation:tw 4s infinite}
+body[data-m=nuit] .star{opacity:.7}
+@keyframes tw{50%{opacity:.15}}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 100px) max(16px,env(safe-area-inset-left))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 12px 34px rgba(40,20,60,.12)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px}
+.sec{font:600 13px Figtree;color:var(--sub);margin:26px 4px 8px}
+.muted{color:var(--sub);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--chip);border-radius:99px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:14px}
+.btn:disabled{opacity:.5}
+input[type=text],input[type=password],input[type=date],input[type=time],select,textarea{border:1px solid var(--line);background:var(--chip);border-radius:14px;padding:10px 12px;font-size:16px;width:100%}
+textarea{resize:vertical;min-height:80px}
+.x{border:0;background:none;color:var(--sub);font-size:20px;padding:0 6px;min-height:36px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;margin:3px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);background:var(--ink);color:var(--t1);padding:12px 20px;border-radius:99px;z-index:60;font-weight:600;max-width:92vw;text-align:center}
+</style>
+<div id="sky"></div>
+
+<div class="wrap">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:end;padding:clamp(8px,3vw,24px) 0 10px}
+.eyebrow{font:400 11.5px Jost;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+.bigdate{display:flex;align-items:flex-end;gap:12px;line-height:.8}
+.bigdate b{font:400 clamp(96px,24vw,180px)/.78 'Cormorant Garamond',serif;color:var(--ink)}
+.bigdate i{font:italic 400 clamp(24px,5.5vw,40px)/1 'Cormorant Garamond',serif;color:var(--gold);padding-bottom:6px}
+.hero h1{font:italic 400 clamp(30px,7vw,50px)/1.05 'Cormorant Garamond',serif;margin:22px 0 10px}
+.rule{width:64px;height:1px;background:var(--gold);margin:14px 0}
+.bloom{margin:0;color:var(--sub);font-size:15px;max-width:26em}
+.save{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--sub);margin-top:14px;opacity:.8}
+.arch{position:relative;aspect-ratio:5/7;width:100%;max-width:330px;justify-self:end}
+.arch svg{width:100%;height:100%;display:block}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sw 6s ease-in-out infinite}
+@keyframes sw{50%{transform:rotate(2.5deg)}}
+.tw{animation:tw2 4s ease-in-out infinite}@keyframes tw2{50%{opacity:.2}}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}.bigdate{flex-direction:column;align-items:flex-start;gap:4px}}
+</style>
+<header class="hero">
+  <div>
+    <p class="eyebrow" id="moment"></p>
+    <div class="bigdate"><b id="dnum"></b><i id="date"></i></div>
+    <h1 id="hello">Bonsoir, Orianne</h1>
+    <div class="rule"></div>
+    <p class="bloom" id="bloom"></p>
+    <span class="save" id="save">Chargement…</span>
+  </div>
+  <div class="arch" id="scene"></div>
+</header>
+
+<main id="view"></main>
+</div>
+
+<style>
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(96vw,640px);z-index:40;display:flex;justify-content:center;gap:2px;padding:6px;background:var(--card);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--line);border-radius:26px;box-shadow:0 14px 40px rgba(20,10,40,.25)}
+nav button{flex:1;max-width:100px;font-size:11px!important;border:0;background:none;border-radius:14px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--sub);min-height:52px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc);background:var(--chip)}
+</style>
+<nav id="nav">
+  <button data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Jour</button>
+  <button data-tab="week"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semaine</button>
+  <button data-tab="coach"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Coachs</button>
+  <button data-tab="cuisine"><svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg>Cuisine</button>
+  <button data-tab="moi"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 6c-2.3 4.6-9.3 9-9.3 9z"/></svg>Bien-être</button>
+  <button data-tab="proj"><svg viewBox="0 0 24 24"><path d="M12 20c0-6 0-9 6-12-1 6-3 8-6 9M12 20c0-4-1-6-6-8 1 4 3 6 6 6"/></svg>Projets</button>
+</nav>
+
+<style>
+.task{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.tick{flex:0 0 34px;height:34px;border-radius:50%;border:2px solid var(--acc);background:none;display:grid;place-items:center;font-weight:700;color:var(--on)}
+.task.done .tick{background:var(--acc)}
+.task.done .tt b{text-decoration:line-through;opacity:.6}
+.task.cancel{opacity:.55}.task.cancel .tick{border-style:dashed;border-color:var(--sub)}
+.tt{flex:1}.tt b{display:block;font-weight:600}.tt small{color:var(--sub);font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mood{display:flex;justify-content:space-between;gap:4px}
+.mood button{flex:1;border:1px solid var(--line);background:var(--chip);border-radius:16px;font-size:26px;padding:8px 0;min-height:52px}
+.mood button.on{background:var(--acc);border-color:var(--acc)}
+.glass{display:flex;gap:6px;flex-wrap:wrap}
+.glass button{width:34px;height:44px;border-radius:6px 6px 12px 12px;border:2px solid var(--acc);background:none;padding:0}
+.glass button.on{background:linear-gradient(to top,var(--acc) 75%,transparent 75%)}
+.chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:500}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.warn{background:var(--chip);border-left:4px solid var(--acc);border-radius:12px;padding:8px 12px;font-size:14px;margin-top:6px}
+.soft h2{font-size:26px;margin-bottom:6px}
+.ask{display:flex;gap:8px;align-items:flex-end}
+.ask textarea{min-height:56px;flex:1}
+.mic{flex:0 0 48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--chip);display:grid;place-items:center}
+.mic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.mic.on{background:var(--acc);color:var(--on);animation:pl 1.2s infinite}
+@keyframes pl{50%{box-shadow:0 0 0 8px rgba(255,255,255,.35)}}
+.prop{display:flex;gap:10px;align-items:center;padding:6px 0}
+.prop input{width:22px;height:22px;accent-color:var(--acc)}
+.reply{white-space:pre-wrap;background:var(--chip);border-radius:16px;padding:10px 14px;margin:10px 0}
+</style>
+
+<style>
+.days{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.day h3{font-size:22px;display:flex;justify-content:space-between;align-items:baseline}
+.day.today{outline:3px solid var(--acc)}
+.dots{display:flex;gap:6px;margin:10px 0}
+.dots button{flex:1;aspect-ratio:1;max-width:46px;border-radius:50%;border:2px solid var(--acc);background:none;font-weight:700;font-size:13px}
+.dots button.on{background:var(--acc);color:var(--on)}
+.big{font:500 42px Fraunces,serif;line-height:1}
+.coaches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.cbtn{border:1px solid var(--line);background:var(--chip);border-radius:18px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600}
+.cbtn.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:600 20px Fraunces,serif;color:#fff}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px}
+.msg{max-width:86%;padding:10px 14px;border-radius:18px;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:var(--acc);color:var(--on);border-bottom-right-radius:6px}
+.msg.a{align-self:flex-start;background:var(--chip);border-bottom-left-radius:6px}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bar{height:12px;background:var(--chip);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.stat{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.wheel svg{width:100%;max-width:340px;display:block;margin:0 auto}
+.sl{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:14px}
+.sl input{accent-color:var(--acc);width:100%}
+
+.recipe{margin-top:16px;background:var(--chip);border:1px solid var(--line);border-radius:20px;padding:16px}.recipe h3{font:italic 500 26px Fraunces,serif;margin:4px 0}
+.steps{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}.steps label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:var(--card)}.steps input{width:22px;height:22px;flex:0 0 22px;accent-color:var(--acc)}
+details.ex{border-bottom:1px solid var(--line);padding:8px 0}
+details.ex summary{font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
+details.ex ol{margin:6px 0;padding-left:22px}
+.plant{display:flex;gap:12px;align-items:center;padding:8px 0}
+.plant svg{width:56px;height:56px;flex:0 0 56px}
+.atl{display:block;text-decoration:none;color:inherit;background:linear-gradient(135deg,#1d1730,#3a2a55);color:#f3ece2;border-radius:20px;padding:18px;margin:8px 0}
+.atl b{font:italic 500 24px Fraunces,serif;color:#f2c27b}
+@media(max-width:520px){.coaches{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{grid-template-columns:6.5em minmax(0,1fr) 3em}}
+</style>
+
+<style id="luxe">
+.wrap{max-width:1040px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:clamp(20px,4vw,30px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6);backdrop-filter:none;-webkit-backdrop-filter:none;position:relative}
+.card::before{content:'';position:absolute;inset:5px;border:1px solid var(--line);opacity:.45;pointer-events:none;border-radius:2px}
+.card h2{font:italic 400 30px/1.05 'Cormorant Garamond',serif!important;letter-spacing:.005em;margin-bottom:4px}
+.card h3{font-family:'Cormorant Garamond',serif}
+.grid{gap:18px;margin-top:22px}
+.sec{font:400 11.5px Jost;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.muted{color:var(--sub)}
+.btn{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:99px;font:500 11.5px Jost;letter-spacing:.18em;text-transform:uppercase;padding:12px 20px;transition:background .25s,border-color .25s}
+.btn:hover{border-color:var(--gold)}
+.btn.p{background:var(--gold);border-color:var(--gold);color:var(--on)}
+.btn.sm{padding:8px 14px;font-size:10.5px;min-height:38px}
+input[type=text],input[type=password],input[type=date],input[type=time],select,textarea{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;color:var(--ink);font-weight:300}
+input:focus,textarea:focus,select:focus{outline:0;border-bottom-color:var(--gold)}
+textarea{border:1px solid var(--line);padding:12px}
+select option{background:var(--paper)}
+input[type=date],input[type=time]{color-scheme:dark}
+.chip{background:transparent;border:1px solid var(--line);font-size:13.5px}
+.x{color:var(--gold)}
+.task{border-bottom:1px solid var(--line);padding:14px 2px}
+.tick{border:1px solid var(--gold);width:30px;height:30px;flex-basis:30px;color:var(--on)}
+.task.done .tick{background:var(--gold)}
+.tt b{font-weight:400;font-size:17px}
+.tt small{letter-spacing:.04em}
+.dot{width:6px;height:6px}
+.mood button{background:transparent;border:1px solid var(--line);border-radius:2px;font-size:24px}
+.mood button.on{background:color-mix(in srgb,var(--gold) 22%,transparent);border-color:var(--gold)}
+.glass button{border:1px solid var(--gold);border-radius:2px 2px 10px 10px;width:28px;height:40px}
+.glass button.on{background:linear-gradient(to top,var(--gold) 70%,transparent 70%)}
+.chk input,.prop input,.steps input{accent-color:var(--gold)}
+.warn{background:transparent;border:1px solid var(--line);border-left:2px solid var(--gold);border-radius:2px;color:var(--sub)}
+.reply{background:transparent;border-left:2px solid var(--gold);border-radius:0;font-family:'Cormorant Garamond',serif;font-size:20px;font-style:italic}
+.mic{background:transparent;border:1px solid var(--line)}
+.mic.on{background:var(--gold);color:var(--on)}
+.toast{background:var(--gold);color:var(--on);border-radius:2px;font:500 12px Jost;letter-spacing:.14em;text-transform:uppercase}
+nav{background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:99px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+nav button{color:var(--sub);font:400 9.5px Jost!important;letter-spacing:.14em;text-transform:uppercase;border-radius:99px}
+nav svg{stroke-width:1.2}
+nav button.on{background:transparent;color:var(--gold)}
+nav button.on::after{content:'';width:4px;height:4px;border-radius:50%;background:var(--gold);margin-top:1px}
+.day.today{outline:1px solid var(--gold);outline-offset:3px}
+.day h3{font-style:italic;font-size:26px}
+.dots button{border:1px solid var(--gold);font:400 13px Jost}
+.dots button.on{background:var(--gold);color:var(--on)}
+.big{font:400 56px 'Cormorant Garamond',serif;color:var(--gold)}
+.cbtn{background:transparent;border:1px solid var(--line);border-radius:2px;font:400 10.5px Jost;letter-spacing:.16em;text-transform:uppercase;padding:14px 4px}
+.cbtn.on{background:color-mix(in srgb,var(--gold) 14%,transparent);border-color:var(--gold);color:var(--ink)}
+.av{background:transparent!important;border:1px solid var(--gold);color:var(--gold);font:italic 400 24px 'Cormorant Garamond',serif}
+.msg.u{background:var(--gold);color:var(--on);border-radius:14px 14px 2px 14px}
+.msg.a{background:transparent;border:1px solid var(--line);border-radius:14px 14px 14px 2px}
+.bar{height:2px;background:var(--line)}.bar i{background:var(--gold)}
+.stat{font-size:13px;letter-spacing:.04em}.stat b{font:400 20px 'Cormorant Garamond',serif;color:var(--gold);text-align:right}
+.sl input{accent-color:var(--gold)}
+details.ex{border-bottom:1px solid var(--line)}
+details.ex summary{font:italic 400 20px 'Cormorant Garamond',serif}
+.atl{background:transparent;border:1px solid var(--gold);border-radius:2px;color:var(--ink)}
+.atl b{font:italic 400 28px 'Cormorant Garamond',serif;color:var(--gold)}
+.recipe{background:transparent;border:1px solid var(--gold);border-radius:2px}
+.recipe h3{font:italic 400 32px 'Cormorant Garamond',serif}
+.steps label{background:transparent;border-bottom:1px solid var(--line);border-radius:0}
+.plant svg path,.plant svg rect,.plant svg ellipse,.plant svg circle{fill:none;stroke:var(--gold);stroke-width:1}
+.soft{border-color:var(--gold)}
+.meteo h2{margin:0}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:18px;align-items:center;margin-top:14px}
+.temp{font:400 64px/1 'Cormorant Garamond',serif;color:var(--gold)}
+.mdet{display:flex;gap:24px}.mdet span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--sub)}.mdet b{display:block;font:400 24px 'Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+.vig{display:flex;gap:12px;align-items:center;border:1px solid var(--line);padding:12px 14px;border-radius:2px}
+.vig i{flex:0 0 14px;height:14px;border-radius:50%;background:var(--v);box-shadow:0 0 14px var(--v)}
+.vig small{display:block;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--sub)}.vig b{font:italic 400 24px 'Cormorant Garamond',serif}.vig span{display:block;font-size:14px;color:var(--sub)}
+.meteo a{color:var(--gold)}
+.teaser{cursor:pointer}.env{width:110px;flex:0 0 110px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.4))}
+.sealbtn{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;border:0;background:none;color:var(--ink);font:italic 400 22px 'Cormorant Garamond',serif;padding:10px}
+.sealbtn .env{width:min(280px,80%);flex:none;animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px) rotate(-1deg)}}
+.letter{white-space:pre-wrap;background:#f3ead8;color:#2b1f1c;font:italic 400 21px/1.55 'Cormorant Garamond',serif;padding:clamp(22px,5vw,40px);border-radius:2px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);animation:unf .9s ease-out}
+@keyframes unf{from{opacity:0;transform:translateY(20px) scale(.97)}}
+.fw{animation:fw 2.6s ease-out infinite;opacity:0}@keyframes fw{10%{opacity:1}60%{opacity:0}}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:90}
+body.bday .bigdate i::after{content:' ✦'}
+.when{font:400 11px Jost;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin:16px 0 0}
+.planbox{border:1px solid var(--line);padding:16px;margin:14px 0}
+.didlist{margin:8px 0 0;padding-left:20px}.didlist li{margin:3px 0}.didlist li::marker{color:var(--gold)}
+.srcs{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.srcs a{color:var(--gold);text-decoration:none}.srcs em{font-style:normal;font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--gold);padding:1px 6px;border-radius:99px;margin-right:4px}.srcs em.no{border-color:var(--sub);color:var(--sub)}
+.msg .keep{margin-top:10px}
+@media(max-width:700px){.coaches{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.gwrap{position:fixed;inset:0;z-index:70;background:rgba(5,4,10,.72);display:flex;align-items:flex-end;justify-content:center;padding:0}
+#lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.lockcard{width:100%;max-width:420px;animation:up .4s ease-out}
+.codekey{font:600 22px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-align:center;padding:14px;border:1px solid var(--gold);border-radius:14px;margin:12px 0;word-break:break-all}
+#relay{z-index:80}.toast{z-index:90!important}
+.relaysteps{padding-left:22px;margin:8px 0}.relaysteps li{margin:0 0 14px;line-height:1.5}.relaysteps .btn{margin-top:6px}
+.gsheet{width:100%;max-width:620px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0!important;padding-bottom:calc(env(safe-area-inset-bottom) + 24px)!important;animation:up .3s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.tbtn{margin-top:8px}
+.gchat .chat{max-height:34vh}
+@media(max-width:560px){.task{flex-wrap:wrap}.task .acts{width:100%;padding-left:42px;justify-content:flex-start}nav button{letter-spacing:.06em}}
+</style>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const wd=d=>(d.getDay()+6)%7;
+const DAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const fmt=k=>parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const dd=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+const CATS={sport:['Sport','#e0533f'],rdv:['Rendez-vous','#3d7be0'],papier:['Paperasse','#b8860b'],ecrire:['Écriture','#8b4fd0'],moral:['Moral','#e0699a'],moi:['Pour moi','#1b9e7a'],maison:['Maison','#6b7a8f'],bilan:['Bilan','#c56a1d']};
+const MOODS=['😞','😕','😐','🙂','😄'];
+const WHEEL=['Corps','Moral','Sommeil','Argent','Amour','Famille','Amis','Projets'];
+const COACH={
+ droits:{n:'Droits',c:'#b8860b',i:'§',s:['Mes droits','Les aides possibles pour moi','Avoir un logement social','Préparer un courrier']},
+ sport:{n:'Sport',c:'#e0533f',i:'S',s:['Ma séance du jour ?','Rends mes exos plus durs','J\'ai mal, je fais quoi ?']},
+ assiette:{n:'Assiette',c:'#1b9e7a',i:'A',s:['Une idée de smoothie','Un repas simple ce soir','Un goûter pour le ventre']},
+ sommeil:{n:'Sommeil',c:'#5b6fd6',i:'Z',s:['Je n\'arrive pas à dormir','Une routine du soir','Je me lève trop tard']},
+ sante:{n:'Santé',c:'#3d7be0',i:'+',s:['Préparer mon RDV médecin','Un complément, c\'est ok ?','Une question sur mon cycle']},
+ moral:{n:'Moral',c:'#e0699a',i:'M',s:['J\'ai pas le moral','Aide-moi à voir le positif','Je me sens nulle aujourd\'hui']}};
+const EX=[
+ ['Bascule du bassin','Dos, ventre profond',['Allongée sur le dos, genoux pliés, pieds à plat.','Inspire par le nez en gonflant le ventre.','Souffle par la bouche et colle le bas du dos au lit ou au sol.','Tiens 3 secondes, puis relâche en inspirant.','10 fois.']],
+ ['Enroulement mains sur les genoux','Ventre',['Allongée sur le dos, genoux pliés, mains sur le haut des cuisses.','Inspire en gonflant le ventre.','Souffle : colle le bas du dos, décolle tête et épaules, fais glisser les mains jusqu\'aux genoux.','Redescends lentement en inspirant. Regarde tes genoux, ne tire pas sur la nuque.','10 fois.']],
+ ['Pont fessier','Fessiers',['Bande au-dessus des genoux, allongée sur le dos, genoux pliés.','Pousse sur tes pieds et monte les fesses.','Serre 2 secondes, redescends doucement.','10 fois. Plus dur : sur une seule jambe.']],
+ ['Coquille (clamshell)','Fessiers, hanches',['Bande au-dessus des genoux, couchée sur le côté, genoux pliés.','Pieds collés, ouvre le genou du dessus vers le plafond.','Referme doucement. 10 fois de chaque côté. Si un côté fatigue plus vite, fais-en moins : c\'est normal.']],
+ ['Pas chassés','Fessiers, jambes',['Debout, bande au-dessus des genoux, genoux un peu pliés.','10 petits pas sur le côté, puis 10 dans l\'autre sens.','À faire par terre, pas sur le lit.']],
+ ['Kick arrière','Fessiers',['À quatre pattes, bande au-dessus des genoux.','Pousse une jambe vers l\'arrière, genou plié, pied vers le plafond.','10 fois chaque jambe.']],
+ ['Squat avec la bande','Jambes',['Debout par terre, bande au-dessus des genoux, pieds écartés.','Descends comme pour t\'asseoir, genoux poussés vers l\'extérieur.','Remonte. 10 fois. Tiens une chaise si besoin.']],
+ ['Écartement des bras','Dos, épaules',['Assise ou debout, bande dans les deux mains, bras tendus devant toi.','Écarte les mains en serrant le haut du dos.','Reviens doucement. 10 fois. Main fatiguée : bande autour du poignet.']],
+ ['Biceps','Bras',['Un pied sur la bande, l\'autre bout dans la main.','Plie le coude pour monter la main, redescends doucement.','10 fois chaque bras.']],
+ ['Pédalage allongée','Ventre',['Allongée sur le dos, bande sous la voûte des deux pieds, orteils vers toi.','Ramène un genou pendant que l\'autre jambe pousse, comme à vélo, lentement.','10 fois chaque jambe. La bande glisse ? Fais-le sans.']],
+ ['Gainage','Ventre, dos',['Sur les avant-bras et les genoux (ou les pieds pour plus dur).','Corps bien droit, ventre rentré.','Tiens 20 secondes, 2 fois.']]];
+const HARD=['Boire un grand verre d\'eau','Ouvrir la fenêtre ou sortir 5 minutes','Envoyer un petit message à quelqu\'un que tu aimes','Te doucher ou te passer de l\'eau sur le visage','Manger quelque chose, même simple'];
+
+function DEF(){return{v:1,
+ tasks:[
+  {id:'t2',d:0,t:'Séance avec la bande (15 min)',h:'',c:'sport'},
+  {id:'t3',d:1,t:'Paperasse : une démarche (30 min)',h:'',c:'papier'},
+  {id:'t4',d:1,t:'Écriture (20 min)',h:'',c:'ecrire'},
+  {id:'t5',d:2,t:'Salle de sport',h:'matin',c:'sport',gym:1},
+  {id:'t6',d:3,t:'Sortie ou marche avec quelqu\'un que j\'aime',h:'',c:'moral'},
+  {id:'t7',d:4,t:'Séance avec la bande (15 min)',h:'',c:'sport'},
+  {id:'t8',d:5,t:'Moment pour moi',h:'',c:'moi'},
+  {id:'t9',d:5,t:'Écriture (20 min)',h:'',c:'ecrire'},
+  {id:'t10',d:6,t:'Repos et bilan de ma semaine',h:'',c:'bilan'}],
+ extra:[],log:{},
+ papier:[],
+ rdv:[],regles:[],likes:[],dislikes:[],recettes:[],
+ frigo:{frigo:[],placard:[],congel:[],fruits:[]},meal:null,meteo:null,dossier:[],capsule:{},todo:{},habits:[{id:'h1',t:'Faire mon lit'},{id:'h2',t:'Me laver'},{id:'h3',t:'Boire mon smoothie'},{id:'h4',t:'10 minutes dehors'},{id:'h5',t:'Thé du soir'}],wheel:{},wheelHist:[],garden:[],
+ nextWrite:'',chats:{},seances:[],sport:{niv:1},soir:{cible:'22:30',faits:[]},voix:true,profil:'',restart:'',start:key(new Date())}}
+
+/* ?essai=1 : une copie d'essai séparée, pour tester sans toucher aux vraies données */
+const ESSAI=/[?&]essai=1/.test(location.search),LSK=ESSAI?'planner-essai':'planner-o';
+let st;try{st=JSON.parse(localStorage.getItem(LSK))}catch(e){}
+if(!st)st=DEF();
+const fill=o=>{const d=DEF();for(const k in d)if(o[k]===undefined)o[k]=d[k];return o};
+st=fill(st);
+let tab='today',db=null,ref=null,loaded=false,sample=null,dict=null,moving=null,hardShow=false,coach='sport',busy=false,props=null,propReply='',saveT;
+try{const h=location.hash.slice(1);if(['today','week','coach','cuisine','moi','proj'].includes(h))tab=h}catch(e){}
+
+const status=t=>{$('#save').textContent=t};
+/* ---------- grand placard (IndexedDB) : tout reste sur l'appareil ---------- */
+const IDB={db:null,
+ open(){return new Promise((ok,ko)=>{const r=indexedDB.open(ESSAI?'planner-essai':'planner-orianne',1);r.onupgradeneeded=()=>r.result.createObjectStore('etat');r.onsuccess=()=>ok(this.db=r.result);r.onerror=()=>ko(r.error)})},
+ get(k){return new Promise((ok,ko)=>{const q=this.db.transaction('etat').objectStore('etat').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)})},
+ set(k,v){return new Promise((ok,ko)=>{const tx=this.db.transaction('etat','readwrite');tx.objectStore('etat').put(v,k);tx.oncomplete=()=>ok();tx.onerror=()=>ko(tx.error)})},
+ del(k){return new Promise((ok,ko)=>{const tx=this.db.transaction('etat','readwrite');tx.objectStore('etat').delete(k);tx.oncomplete=()=>ok();tx.onerror=()=>ko(tx.error)})}};
+
+/* ---------- code secret (Web Crypto, intégré au navigateur) ----------
+ Une clé de données au hasard chiffre tout (AES-GCM). Cette clé est elle-même
+ enfermée deux fois : avec le code d'Orianne, et avec sa clé de secours. */
+const CR={dk:null,v:null};
+const tenc=new TextEncoder(),tdec=new TextDecoder();
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function kdf(code,salt,it){const k=await crypto.subtle.importKey('raw',tenc.encode(code.normalize('NFC')),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['wrapKey','unwrapKey'])}
+async function wrapDK(dk,code){const salt=rnd(16),iv=rnd(12),it=310000,kk=await kdf(code,salt,it);return {salt:b64(salt),iv:b64(iv),it,ct:b64(await crypto.subtle.wrapKey('raw',dk,kk,{name:'AES-GCM',iv}))}}
+async function unwrapDK(w,code){const kk=await kdf(code,unb64(w.salt),w.it);return crypto.subtle.unwrapKey('raw',unb64(w.ct),kk,{name:'AES-GCM',iv:unb64(w.iv)},{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function chiffrer(obj,dk=CR.dk){const iv=rnd(12);return {enc:1,iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},dk,tenc.encode(JSON.stringify(obj))))}}
+async function dechiffrer(o,dk=CR.dk){return JSON.parse(tdec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},dk,unb64(o.ct))))}
+const secoursNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function secoursNew(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=rnd(20);let s='';for(let i=0;i<20;i++){s+=A[r[i]%A.length];if(i%5===4&&i<19)s+='-'}return s}
+async function ouvrirAvec(v,code){try{return await unwrapDK(v.code,code)}catch(e){}try{return await unwrapDK(v.sec,secoursNorm(code))}catch(e){}return null}
+const idbPut=async(k,obj)=>IDB.set(k,CR.dk?await chiffrer(obj):obj);
+const lsPut=()=>{try{if(CR.v)localStorage.removeItem(LSK);else localStorage.setItem(LSK,JSON.stringify(st))}catch(e){}};
+
+function save(){
+ lsPut();
+ clearTimeout(saveT);
+ if(!IDB.db||!loaded){status(CR.v?'Protégé par ton code ✓':'Enregistré sur cet appareil');return}
+ status('Enregistrement…');
+ saveT=setTimeout(()=>idbPut('st',JSON.parse(JSON.stringify(st))).then(()=>status(CR.v?'Enregistré et protégé par ton code ✓':'Tout est enregistré sur cet appareil ✓')).catch(()=>status(CR.v?'Pas pu enregistrer, réessaie':'Gardé dans le petit tiroir de secours')),400);
+}
+const L=k=>st.log[k]||(st.log[k]={});
+let quiet=0;
+const toast=t=>{if(Date.now()<quiet)return;const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)};
+
+/* ---------- moment de la journée ---------- */
+const HOUR=()=>{const d=new Date();return (window.__H??(d.getHours()+d.getMinutes()/60))};
+function moment(){const h=HOUR();return h>=6&&h<11?['matin','Aube rosée','Bonjour']:h>=11&&h<17?['aprem','Jardin émeraude','Bonjour']:h>=17&&h<21?['soir','Soir améthyste','Bonsoir']:['nuit','Nuit de velours','Bonne nuit']}
+const PAL={matin:{s:['#4a2a22','#c88a6c'],h:['#3a241e','#2d1c18','#221512']},aprem:{s:['#173a31','#7aa995'],h:['#1b362d','#142a23','#0f201a']},soir:{s:['#271a3c','#9c76ae'],h:['#271b39','#1f162f','#181024']},nuit:{s:['#050916','#18244a'],h:['#141c38','#0f162e','#0a1024']}};
+function sky(){}
+function bud(x,y,g,open,i){
+ if(!open)return `<g class="sway" style="animation-delay:-${i*.8}s"><path d="M${x} ${y}C${x-2} ${y-12} ${x+2} ${y-20} ${x} ${y-30}" stroke="${g}" stroke-width=".9" fill="none"/><path d="M${x} ${y-30}c-3-3-3-8 0-11c3 3 3 8 0 11z" fill="none" stroke="${g}" stroke-width=".9"/></g>`;
+ let p='';for(let k=0;k<8;k++)p+=`<ellipse cx="${x}" cy="${y-43}" rx="2.6" ry="8" transform="rotate(${k*45} ${x} ${y-36})" fill="${g}" fill-opacity=".16" stroke="${g}" stroke-width=".8"/>`;
+ return `<g class="sway" style="animation-delay:-${i*.8}s"><path d="M${x} ${y}C${x-2} ${y-12} ${x+2} ${y-22} ${x} ${y-36}" stroke="${g}" stroke-width=".9" fill="none"/><path d="M${x} ${y-14}c-6-1-9-5-9-9c5 0 8 3 9 7" fill="none" stroke="${g}" stroke-width=".8"/>${p}<circle cx="${x}" cy="${y-36}" r="2.2" fill="${g}"/></g>`;
+}
+function sprig(x,y,days,g){if(days<8)return `<path d="M${x-5} ${y}q5-4 10 0" stroke="${g}" stroke-width=".9" fill="none"/>`;
+ const n=Math.min(6,2+Math.floor((days-8)/6));let l='';for(let k=0;k<n;k++){const yy=y-5-k*4.5;l+=`<path d="M${x} ${yy}q-6-1-7-5q6 0 7 5zM${x} ${yy-2}q6-1 7-5q-6 0-7 5z" fill="none" stroke="${g}" stroke-width=".8"/>`}
+ return `<g class="sway"><path d="M${x} ${y}V${y-6-n*4.5}" stroke="${g}" stroke-width=".9"/>${l}</g>`}
+function scene(){
+ const[m]=moment(),P=PAL[m],h=HOUR(),day=h>=6&&h<18,g=getComputedStyle(document.body).getPropertyValue('--gold').trim()||'#d9b77f';
+ const f=day?(h-6)/12:((h<6?h+24:h)-18)/12,cx=24+f*152,cy=150-Math.sin(Math.PI*f)*96;
+ const k=key(new Date()),it=items(k).filter(x=>!x.cancel&&!x.moved).concat((st.todo[k]||[]).map(x=>({c:CC[x.coach]?x.coach:'maison',done:x.done}))).slice(0,9),dn=it.filter(x=>x.done).length;
+ const A='M2 278V100A98 98 0 0 1 198 100V278Z';
+ let o=`<svg viewBox="0 0 200 280" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.s[0]}"/><stop offset="1" stop-color="${P.s[1]}"/></linearGradient><radialGradient id="gw"><stop offset="0" stop-color="${g}" stop-opacity=".55"/><stop offset="1" stop-color="${g}" stop-opacity="0"/></radialGradient><clipPath id="ar"><path d="${A}"/></clipPath></defs><g clip-path="url(#ar)"><rect width="200" height="280" fill="url(#sk)"/>`;
+ if(!day)for(let i=0;i<34;i++)o+=`<circle class="${i%4?'':'tw'}" cx="${(i*67)%196+2}" cy="${(i*41)%140+8}" r="${i%5?.5:1}" fill="${g}" opacity=".8" style="animation-delay:-${i%7}s"/>`;
+ o+=`<circle cx="${cx}" cy="${cy}" r="40" fill="url(#gw)"/>`;
+ o+=day?`<circle cx="${cx}" cy="${cy}" r="13" fill="#fff4e2"/><circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="${g}" stroke-width=".6"/>`:`<circle cx="${cx}" cy="${cy}" r="12" fill="#f4eedd"/><circle cx="${cx+5}" cy="${cy-4}" r="10.5" fill="${P.s[0]}"/>`;
+ o+=`<path d="M0 190Q50 160 100 178T200 168V280H0Z" fill="${P.h[0]}"/><path d="M0 214Q60 196 120 210T200 204V280H0Z" fill="${P.h[1]}"/><path d="M0 238Q80 226 200 236V280H0Z" fill="${P.h[2]}"/>`;
+ o+=`<path d="M0 190Q50 160 100 178T200 168" fill="none" stroke="${g}" stroke-width=".5" opacity=".6"/>`;
+ const n=Math.max(it.length,1),step=Math.min(30,120/n),x0=100-step*(it.length-1)/2;
+ it.forEach((x,i)=>{o+=bud(x0+i*step,268,g,x.done,i)});
+ st.garden.slice(0,3).forEach((p,i)=>{o+=sprig(20+i*14,270,dd(k,p.s),g)});
+ o+=`</g><path d="${A}" fill="none" stroke="${g}" stroke-width="1.1"/><path d="M8 278V100A92 92 0 0 1 192 100V278" fill="none" stroke="${g}" stroke-width=".4" opacity=".6"/></svg>`;
+ $('#scene').innerHTML=o;
+ $('#bloom').textContent=it.length?(dn===it.length?`Toutes tes fleurs sont écloses. Journée accomplie.`:`${dn} fleur${dn>1?'s':''} éclose${dn>1?'s':''} sur ${it.length}. Chaque mission accomplie en fait éclore une.`):'Journée libre. Ton jardin se repose.';
+}
+function head(){
+ const[m,lab,hi]=moment();document.body.dataset.m=m;
+ const d=new Date();
+ const bd=isBday();document.body.classList.toggle('bday',bd);
+ $('#hello').textContent=bd?'Joyeux anniversaire, Orianne':hi+', Orianne';
+ $('#dnum').textContent=d.getDate();
+ $('#date').textContent=d.toLocaleDateString('fr-FR',{month:'long'});
+ $('#moment').textContent=bd?'Ton jour  ·  '+(d.getFullYear()-2005)+' ans':d.toLocaleDateString('fr-FR',{weekday:'long'})+'  ·  '+lab;
+ scene();
+ if(bd){$('#bloom').textContent='Aujourd\'hui, pas de missions. Juste toi.';$('#scene svg').insertAdjacentHTML('beforeend',fireworks());}
+ if(false)$('#scene svg').insertAdjacentHTML('beforeend',fireworks());
+}
+
+/* ---------- missions ---------- */
+function items(k){
+ if(k.slice(5)==='01-05')return [];
+ const l=st.log[k]||{},d=wd(parse(k));
+ const a=st.tasks.filter(t=>t.d===d).map(t=>({...t,src:'t'}));
+ const b=st.extra.filter(e=>e.date===k).map(e=>({...e,src:'e'}));
+ return a.concat(b).map(x=>({...x,done:!!(l.done||{})[x.id],cancel:!!(l.cancel||{})[x.id],moved:(l.moved||{})[x.id]})).sort((x,y)=>(x.h||'zz').localeCompare(y.h||'zz'));
+}
+function taskRow(x,k){
+ const cat=CATS[x.c]||CATS.moi;
+ let st2=x.moved?`Reportée au ${fmt(x.moved)}`:x.cancel?'Annulée, pas grave':'';
+ let act='';
+ if(moving===x.id+'|'+k)act=`<input type="date" id="mv" value="${key(add(parse(k),1))}" style="width:auto"><button class="btn sm p" data-a="mvok" data-id="${x.id}" data-k="${k}">OK</button><button class="btn sm" data-a="mvno">Non</button>`;
+ else if(!x.moved)act=x.cancel?`<button class="btn sm" data-a="uncancel" data-id="${x.id}" data-k="${k}">Remettre</button>`:`<button class="btn sm" data-a="move" data-id="${x.id}" data-k="${k}">Reporter</button><button class="btn sm" data-a="cancel" data-id="${x.id}" data-k="${k}">Annulé</button>`;
+ return `<div class="task ${x.done?'done':''} ${x.cancel||x.moved?'cancel':''}">
+ <button class="tick" data-a="tick" data-id="${x.id}" data-k="${k}" aria-label="Fait" ${x.cancel||x.moved?'disabled':''}>${x.done?'✓':''}</button>
+ <div class="tt"><b>${esc(x.t)}</b><small><span class="dot" style="background:${cat[1]}"></span>${cat[0]}${x.h?' · '+esc(x.h):''}${st2?' · '+st2:''}</small></div>
+ <div class="acts">${act}</div></div>`;
+}
+
+/* ---------- AUJOURD'HUI ---------- */
+function vToday(){
+ const k=key(new Date()),l=L(k),h=new Date().getHours(),it=items(k);
+ const rdv=st.rdv.filter(r=>r.date===k);
+ const hard=l.hard||hardShow;
+ return `
+ ${isBday()?bdayCard(k):''}
+ ${hard?`<section class="card soft" style="margin-top:14px"><h2>Journée douce</h2><p class="muted">Aujourd'hui on fait simple. Une seule de ces mini-missions, c'est déjà gagné.</p>
+ ${HARD.map((t,i)=>`<label class="chk"><input type="checkbox" data-a="hardt" data-i="${i}" ${(l.hardDone||[]).includes(i)?'checked':''}>${t}</label>`).join('')}
+ <button class="btn sm" data-a="hardoff">Ça va mieux, je reviens à ma journée</button></section>`:''}
+ <div class="grid">
+ ${meteoCard()}
+ ${listCard(k)}
+ <section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="font-size:26px">Mes missions du jour</h2>${hard?'':'<button class="btn sm" data-a="hard">Journée difficile</button>'}</div>
+ ${rdv.map(r=>`<div class="warn">Rendez-vous aujourd'hui : <b>${esc(r.t)}</b>${r.h?' à '+esc(r.h):''}</div>`).join('')}
+ ${it.length?it.map(x=>taskRow(x,k)).join(''):'<p class="muted">Rien de prévu aujourd\'hui. Profite, ou ajoute une mission dans Semaine.</p>'}</section>
+
+ <section class="card" style="grid-column:1/-1"><h2 style="font-size:24px">Dis tout à Claude</h2>
+ <p class="muted">Écris ou dicte ce que tu veux faire, ex. « Médecin jeudi à 9h et gâteau samedi ». Je te propose quoi ajouter, tu choisis.</p>
+ <div class="ask"><textarea id="tell" placeholder="J'ai…">${esc(st._tell||'')}</textarea><button class="mic" data-a="mic" data-for="tell" aria-label="Dicter" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+ <div class="row" style="margin-top:8px"><button class="btn p" data-a="tellgo" ${busy?'disabled':''}>${busy?'Je réfléchis…':'Envoyer'}</button></div>
+ <div id="propbox">${propBox()}</div></section>
+
+ <section class="card"><h2 style="font-size:22px">Mon humeur</h2><p class="muted">Comment tu te sens aujourd'hui ?</p>
+ <div class="mood">${MOODS.map((m,i)=>`<button data-a="mood" data-i="${i+1}" class="${l.mood===i+1?'on':''}" aria-label="Humeur ${i+1}">${m}</button>`).join('')}</div>
+ <p class="muted" style="margin-top:14px">Mon truc positif du jour</p><textarea id="posi" placeholder="Même petit : j'ai fait mon exo, quelqu'un m'a fait rire…">${esc(l.pos||'')}</textarea></section>
+
+ <section class="card"><h2 style="font-size:22px">Mon corps</h2>
+ <p class="muted">Eau : ${l.eau||0} verre${(l.eau||0)>1?'s':''} sur 8</p>
+ <div class="glass">${Array.from({length:8},(_,i)=>`<button data-a="eau" data-i="${i+1}" class="${(l.eau||0)>i?'on':''}" aria-label="${i+1} verres"></button>`).join('')}</div>
+ ${[['smoo','Smoothie du matin'],['dehors','10 minutes dehors'],['the','Thé ou tisane du soir'],['mag','Magnésium']].map(([f,t])=>`<label class="chk"><input type="checkbox" data-a="flag" data-f="${f}" ${l[f]?'checked':''}>${t}</label>`).join('')}
+ <label class="chk"><input type="checkbox" data-a="flag" data-f="gua" ${l.gua?'checked':''}>Guarana / brûleur</label>
+ ${h>=12?'<div class="warn">Il est plus de midi : on évite le guarana, sinon il t\'empêche de dormir.</div>':'<div class="warn">Seulement le matin. Demande à ton pharmacien si c\'est ok pour toi.</div>'}</section>
+
+ <section class="card"><h2 style="font-size:22px">Mon sommeil</h2>
+ <div class="sl" style="grid-template-columns:7em minmax(0,1fr)"><span>Levée à</span><input type="time" id="lever" value="${esc(l.lever||'')}"></div>
+ <div class="sl" style="grid-template-columns:7em minmax(0,1fr);margin-top:8px"><span>Couchée à</span><input type="time" id="coucher" value="${esc(l.coucher||'')}"></div>
+ <p class="muted">Objectif : te lever vers 9h tous les jours et te coucher avant minuit.</p>
+ ${h>=21||h<5?'<div class="warn">C\'est l\'heure de ralentir : thé, musique douce, et le téléphone de côté.</div>':''}</section>
+
+ <section class="card"><h2 style="font-size:22px">Mon jardin</h2>${gardenList()}</section>
+ </div>`;
+}
+function propBox(){
+ if(!props&&!propReply)return'';
+ return `${propReply?`<div class="reply">${esc(propReply)}</div>`:''}${props&&props.length?props.map((p,i)=>`<label class="prop"><input type="checkbox" data-pi="${i}" checked><span><b>${esc(p.titre)}</b><br><small class="muted">${esc(fmt(p.date))}${p.heure?' · '+esc(p.heure):''} · ${(CATS[p.categorie]||CATS.moi)[0]}</small></span></label>`).join('')+`<div class="row"><button class="btn p" data-a="propok">Ajouter à mon planning</button><button class="btn" data-a="propno">Non merci</button></div>`:''}`;
+}
+function plantSvg(days){const g=Math.min(1,Math.max(0,(days-5)/25));const h=8+g*30;
+ return `<svg viewBox="0 0 56 56"><path d="M14 40h28l-4 14H18z" fill="#c9764c"/><rect x="12" y="36" width="32" height="6" rx="2" fill="#b0613d"/>${days>=7?`<path d="M28 37V${37-h}" stroke="#2f8a4f" stroke-width="3" stroke-linecap="round"/><ellipse cx="${22-g*4}" cy="${37-h*.6}" rx="${4+g*4}" ry="${2.5+g*2}" fill="#3fae64"/><ellipse cx="${34+g*4}" cy="${37-h*.8}" rx="${4+g*4}" ry="${2.5+g*2}" fill="#3fae64"/>`:'<circle cx="28" cy="35" r="2" fill="#5b3a22"/>'}</svg>`}
+function gardenList(){
+ const t=new Date();
+ return st.garden.map(p=>{const days=dd(key(t),p.s),last=p.w?dd(key(t),p.w):99,dry=last>=2;
+ const tip=/menthe/i.test(p.n)?(days<20?'Elle sort de terre en 10 à 20 jours. Garde la terre humide, à mi-ombre.':'Pince le bout des tiges pour qu\'elle fasse plus de feuilles.'):/fleur/i.test(p.n)?(days<21?'Les premières pousses arrivent en 1 à 3 semaines. Beaucoup de lumière.':'Retire les fleurs fanées pour en avoir de nouvelles.'):'Arrose quand la terre est sèche au toucher.';
+ return `<div class="plant">${plantSvg(days)}<div style="flex:1"><b>${esc(p.n)}</b> <small class="muted">· ${days} jour${days>1?'s':''}</small><br><small class="muted">${tip}</small><br><small style="font-weight:600">${last===0?'Arrosée aujourd\'hui ✓':last===1?'Arrosée hier':'Elle a soif'}</small></div><button class="btn sm ${dry?'p':''}" data-a="water" data-id="${p.id}">Arroser</button></div>`}).join('')+
+ `<div class="row" style="margin-top:8px"><input type="text" id="newplant" placeholder="Nouvelle plante" style="flex:1"><button class="btn sm" data-a="addplant">Semer</button></div>`;
+}
+
+
+
+/* ---------- MA LISTE DU JOUR (organisée par les coachs) ---------- */
+const CC={sport:['Sport','#e0533f'],assiette:['Assiette','#1b9e7a'],sommeil:['Sommeil','#5b6fd6'],sante:['Santé','#3d7be0'],moral:['Moral','#e0699a'],maison:['Maison','#c9a46a'],moi:['Pour moi','#8b4fd0']};
+for(const k in CC)if(!CATS[k])CATS[k]=CC[k];
+const WHEN=['matin','midi','après-midi','soir'];
+let planOpen=false,planBusy=false,planProps=null,planMot='';
+function listCard(k){
+ const td=st.todo[k]||[],l=L(k),hb=l.hab||{};
+ const it=items(k).filter(x=>!x.cancel&&!x.moved);
+ const done=[...td.filter(x=>x.done).map(x=>x.t),...st.habits.filter(h=>hb[h.id]).map(h=>h.t),...it.filter(x=>x.done).map(x=>x.t)];
+ if(l.eau)done.push(l.eau+' verre'+(l.eau>1?'s':'')+' d\'eau');if(l.ecrit)done.push('Écriture');
+ const grp=WHEN.map(w=>[w,td.filter(x=>(x.q||'matin')===w)]).filter(g=>g[1].length);
+ return `<section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><p class="eyebrow" style="margin:0 0 6px">${esc(fmt(k))}</p><h2>Ma liste du jour</h2></div>
+ <button class="btn sm p" data-a="planopen">${planOpen?'Fermer':'Mes coachs préparent ma journée'}</button></div>
+ ${planOpen?`<div class="planbox"><p class="muted">Dis à tes coachs où t'en es aujourd'hui : ta chambre, ta douche, ton énergie, ce qui te stresse… Ils te font une liste.</p>
+ <div class="ask"><textarea id="planIn" placeholder="Ex. Ma chambre est en bazar, je suis pas encore lavée, pas épilée, et je suis un peu fatiguée">${esc(st._plan||'')}</textarea><button class="mic" data-a="mic" data-for="planIn" aria-label="Dicter" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+ <button class="btn p" data-a="plango" style="margin-top:10px" ${planBusy?'disabled':''}>${planBusy?'Tes coachs réfléchissent…':'C\'est parti'}</button>
+ ${planMot?`<p class="reply">${esc(planMot)}</p>`:''}
+ ${planProps&&planProps.length?planProps.map((p,i)=>`<label class="prop"><input type="checkbox" data-qi="${i}" checked><span><b>${esc(p.titre)}</b><br><small class="muted"><span class="dot" style="background:${(CC[p.coach]||CC.maison)[1]}"></span>Coach ${(CC[p.coach]||CC.maison)[0]} · ${esc(p.quand||'')}</small></span></label>`).join('')+`<div class="row"><button class="btn p" data-a="planok">Ajouter à ma liste</button><button class="btn" data-a="planno">Non merci</button></div>`:''}</div>`:''}
+ ${grp.length?grp.map(([w,xs])=>`<p class="when">${w[0].toUpperCase()+w.slice(1)}</p>${xs.map(x=>`<div class="task ${x.done?'done':''}"><button class="tick" data-a="tdtick" data-id="${x.id}" aria-label="Fait">${x.done?'✓':''}</button><div class="tt"><b>${esc(x.t)}</b><small><span class="dot" style="background:${(CC[x.coach]||CC.maison)[1]}"></span>${x.coach?'Coach '+(CC[x.coach]||CC.maison)[0]:'Ajouté par moi'}</small></div><div class="acts">${x.done?(x.g?`<button class="btn sm" data-a="guide" data-id="${x.id}">Revoir</button>`:''):(GUIDE.test(x.t)||x.g?`<button class="btn sm p" data-a="guide" data-id="${x.id}">Avec mon coach</button>`:'')}<button class="btn sm" data-a="tdtomorrow" data-id="${x.id}">Demain</button><button class="x" data-a="tddel" data-id="${x.id}" aria-label="Supprimer">×</button></div></div>`).join('')}`).join(''):'<p class="muted">Ta liste est vide. Ajoute ce que tu dois faire, ou demande à tes coachs de la préparer.</p>'}
+ <div class="row" style="margin-top:12px"><input type="text" id="tdIn" placeholder="+ Ajouter pour aujourd'hui" style="flex:1"><select id="tdQ" style="width:auto">${WHEN.map(w=>`<option>${w}</option>`).join('')}</select></div>
+ <div class="row" style="margin-top:8px"><button class="btn sm" data-a="tdadd">Ajouter</button><button class="btn sm" data-a="tdaddtom">Pour demain</button></div>
+ </section>
+ <section class="card"><h2>Mes petites habitudes</h2><p class="muted">Elles reviennent tous les jours.</p>
+ ${st.habits.map(h=>`<label class="chk"><input type="checkbox" data-a="hab" data-id="${h.id}" ${hb[h.id]?'checked':''}>${esc(h.t)}</label>`).join('')}
+ <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Changer mes habitudes</summary>
+ ${st.habits.map(h=>`<span class="chip">${esc(h.t)}<button class="x" data-a="habdel" data-id="${h.id}" aria-label="Retirer">×</button></span>`).join('')}
+ <div class="row" style="margin-top:6px"><input type="text" id="habIn" placeholder="Ex. Me démaquiller" style="flex:1"><button class="btn sm" data-a="habadd">Ajouter</button></div></details></section>
+ <section class="card"><h2>Aujourd'hui j'ai fait</h2>
+ ${done.length?`<p class="big" style="margin:6px 0">${done.length}</p><p class="muted" style="margin-top:0">chose${done.length>1?'s':''} accomplie${done.length>1?'s':''}</p><ul class="didlist">${done.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="muted">Chaque chose que tu coches apparaîtra ici. Ce soir, tu verras tout ce que t\'as fait.</p>'}</section>`;
+}
+async function plan(){
+ const q=($('#planIn')?.value||'').trim();
+ if(!sample){toast('Les coachs ne sont pas disponibles ici');return}
+ planBusy=true;planProps=null;planMot='';render();
+ const t=new Date(),k=key(t),it=items(k).filter(x=>!x.cancel&&!x.moved&&!x.done).map(x=>x.t),M=st.meteo&&st.meteo.d;
+ try{
+  const r=await sample.json(`Tu es l'équipe de coachs d'Orianne (sport, assiette, sommeil, santé, moral, maison). Nous sommes ${fmt(k)}, il est ${t.getHours()}h${pad(t.getMinutes())}.
+Ce qu'elle dit de sa journée : """${q||'(rien de précisé)'}"""
+Ses missions prévues aujourd'hui : ${it.join(' ; ')||'aucune'}. Déjà dans sa liste : ${(st.todo[k]||[]).map(x=>x.t).join(' ; ')||'rien'}. Ses habitudes quotidiennes (déjà suivies ailleurs, ne pas les répéter) : ${st.habits.map(h=>h.t).join(', ')}.
+${M?'Météo : '+M.ciel+', vigilance '+M.vigilance+'.':''}
+Ce qu'elle a écrit sur elle : ${st.profil}
+Comment se sont passés ses derniers exercices guidés : ${Object.values(st.todo).flat().filter(t=>t.ressenti).slice(-6).map(t=>t.t+' : '+t.ressenti).join(' ; ')||'pas encore de retour'}.
+Fais-lui une liste réaliste de 4 à 8 choses à faire AUJOURD'HUI, dans un ordre logique, en tenant compte de l'heure (rien le matin s'il est déjà tard). Découpe les grosses tâches en petits bouts faciles (ex. "Ranger ma chambre : 15 minutes chrono, d'abord le lit et les vêtements"). Pense au repos, ne surcharge pas, surtout si elle est fatiguée. Titres courts, en français, tutoiement.
+Réponds en JSON : {"mot":"un petit mot encourageant des coachs, 1 ou 2 phrases","taches":[{"titre":"","coach":"sport|assiette|sommeil|sante|moral|maison","quand":"matin|midi|après-midi|soir"}]}`,{cache:false,modelTier:'default'});
+  planMot=r.mot||'';planProps=(r.taches||[]).filter(x=>x&&x.titre).slice(0,10);st._plan='';
+ }catch(e){toast(e&&e.code==='rate_limited'?'Petite pause, réessaie dans un moment':'Tes coachs n\'ont pas pu répondre, réessaie')}
+ planBusy=false;save();render();
+}
+
+
+/* ---------- COACH DROITS ---------- */
+const OFF=/^https:\/\/([a-z0-9-]+\.)*(gouv\.fr|legifrance\.gouv\.fr|service-public\.fr|caf\.fr|ameli\.fr|francetravail\.fr|agefiph\.fr|anil\.org|cnsa\.fr|collectivitedemartinique\.mq|mdph972\.fr|msa\.fr|urssaf\.fr|defenseurdesdroits\.fr)(\/|$)/i;
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return 'source'}};
+const THEMES=[['Handicap',/handicap|mdph|aah|rqth|pch|invalidit|cmi|aesh|am[ée]nagement/i],['Logement',/logement|hlm|loyer|bail|propri[ée]taire|apl|al[s ]|adil|social/i],['Emploi',/emploi|travail|cap emploi|france travail|ch[oô]mage|formation|agefiph/i],['Santé',/sant[ée]|ameli|m[ée]decin|css|mutuelle|soin/i]];
+const theme=t=>(THEMES.find(([,r])=>r.test(t))||['Aides et argent'])[0];
+function droitsCtx(){
+ return `Tu es "Coach Droits et papiers" dans l'appli d'Orianne. Tu l'aides à connaître ses droits et à faire ses démarches. Réponds TOUJOURS en français, comme une amie gentille et claire. Explique très simplement : phrases courtes, étapes numérotées, mots simples. 250 mots maximum.
+RÈGLES ABSOLUES :
+1. Cherche sur internet et base-toi UNIQUEMENT sur des sources officielles : legifrance.gouv.fr (textes de loi), service-public.fr et service-public.gouv.fr, info.gouv.fr, mesdroitssociaux.gouv.fr, handicap.gouv.fr, monparcourshandicap.gouv.fr, caf.fr, ameli.fr, francetravail.fr, agefiph.fr, anil.org (ADIL), defenseurdesdroits.fr, le site de la MDPH de Martinique et de la Collectivité Territoriale de Martinique. Ignore blogs, forums, sites d'avocats commerciaux et sites privés.
+2. Ne cite un article de loi (ex. « article L5212-13 du Code du travail ») QUE si tu l'as trouvé dans une source officielle. Ne devine jamais un numéro, un montant ou un délai : si tu ne trouves pas, dis « je n'ai pas trouvé de source officielle sur ce point ».
+3. Donne les montants et conditions avec leur date (ex. « montant 2026 »). Signale les règles propres à la Martinique ou aux DOM s'il y en a.
+4. Termine par une ligne « À vérifier : » avec où vérifier, et si la situation est sérieuse (refus, litige, expulsion, recours), indique une aide gratuite : ADIL de Martinique pour le logement, point-justice ou CDAD, Défenseur des droits, associations du handicap.
+5. Rappelle en une phrase que tu n'es pas avocat quand tu parles d'un recours ou d'un litige.
+Ce que tu sais d'elle : ${st.profil}
+Ses démarches en cours : ${st.papier.map(p=>(p.ok?'[fait] ':'')+p.t).join(' ; ')}.`;
+}
+function dossierCard(){
+ const D=st.dossier||[];
+ const by=['Handicap','Logement','Emploi','Santé','Aides et argent'].map(t=>[t,D.filter(d=>d.theme===t)]).filter(g=>g[1].length);
+ return `<section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><p class="eyebrow" style="margin:0 0 6px">Sources officielles</p><h2>Mon dossier droits</h2></div><button class="btn sm p" data-a="gocoach" data-c="droits">Poser une question</button></div>
+ ${by.length?by.map(([t,xs])=>`<p class="when">${t}</p>${xs.map(d=>`<details class="ex"><summary>${esc(d.q||'Réponse')}&nbsp;<small class="muted">· ${esc(fmt(d.date))}</small></summary><p style="white-space:pre-wrap">${esc(d.t)}</p>${(d.src||[]).length?`<div class="srcs">${d.src.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${OFF.test(x.url)?'<em>officiel</em> ':'<em class="no">à vérifier</em> '}${esc(x.title||host(x.url))}</a>`).join('')}</div>`:''}<div class="row" style="margin-top:8px"><button class="btn sm" data-a="copydroit" data-id="${d.id}">Copier</button><button class="btn sm" data-a="deldroit" data-id="${d.id}">Supprimer</button></div></details>`).join('')}`).join(''):'<p class="muted">Quand une réponse du coach Droits t\'est utile, appuie sur « Garder dans mon dossier ». Elle sera rangée ici avec ses sources, prête pour tes rendez-vous et tes courriers.</p>'}
+ </section>`;
+}
+
+
+/* ---------- FAIRE AVEC MON COACH ---------- */
+let guideId=null,guideBusy=false,tmr=null,gchatBusy=false;
+const GUIDE=/étir|exerc|séance|sport|bande|marche|respir|médit|yoga|gain|squat|pont|abdo|noter|écri|journal|liste|réussi|gratitude|rang|ménage|nettoy|cuisin|prépar|repas|recette|smoothie|douche|épil|soin|linge|vaisselle|lit\b|massage|détente/i;
+const gTask=()=>(st.todo[key(new Date())]||[]).find(x=>x.id===guideId);
+const FEEL=['Facile','Ça allait','Difficile','J\'ai eu mal'];
+function guideSheet(){
+ const x=gTask();if(!x)return '';const G=x.g,c=CC[x.coach]||CC.maison;
+ let body='';
+ if(!G)body=`<p class="muted">${guideBusy?'Ton coach prépare les étapes…':'Ton coach n\'a pas pu préparer les étapes.'}</p>${guideBusy?'':'<button class="btn p" data-a="guideload">Réessayer</button>'}`;
+ else if(G.type==='ecrire')body=`<p>${esc(G.intro||'')}</p>
+  <div class="ask"><textarea id="gnote" placeholder="${esc(G.aide||'Écris ici…')}" ${x.done?'readonly':''}>${esc(x.note||'')}</textarea><button class="mic" data-a="mic" data-for="gnote" aria-label="Dicter" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+  ${x.reply?`<p class="reply">${esc(x.reply)}</p>`:`<button class="btn p" data-a="gsend" style="margin-top:10px" ${guideBusy?'disabled':''}>${guideBusy?'Ton coach lit…':'Envoyer à mon coach'}</button>`}`;
+ else{const ok=x.gok||[],all=(G.etapes||[]).length&&ok.length===G.etapes.length;
+  body=`<p>${esc(G.intro||'')}</p><ol class="steps">${(G.etapes||[]).map((e,i)=>`<li><label><input type="checkbox" data-a="gstep" data-i="${i}" ${ok.includes(i)?'checked':''}><span>${esc(e.texte)}${e.secondes>0?`<br><button class="btn sm tbtn" data-a="gtimer" data-i="${i}" data-s="${e.secondes}"><span id="t${i}">${tmr&&tmr.i===i?'…':fmtS(e.secondes)}</span> ${tmr&&tmr.i===i?'· arrêter':'· lancer le minuteur'}</button>`:''}</span></label></li>`).join('')}</ol>
+  ${all?`<div class="planbox"><p style="margin:0 0 8px">${esc(G.question||'Comment ça s\'est passé ?')}</p><div class="row">${FEEL.map(f=>`<button class="btn sm ${x.ressenti===f?'p':''}" data-a="gfeel" data-v="${esc(f)}">${f}</button>`).join('')}</div>
+  ${x.ressenti==='J\'ai eu mal'?'<div class="warn">Arrête-toi pour aujourd\'hui. Si la douleur revient ou dure, parles-en à ton médecin ou à un kiné.</div>':''}</div>`:''}`}
+ return `<div class="gwrap" id="gsheet"><div class="gsheet card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><p class="eyebrow" style="margin:0 0 6px">${x.coach?'Coach '+c[0]:'Ton coach'}</p><h2>${esc(x.t)}</h2></div><button class="x" data-a="gclose" aria-label="Fermer" style="font-size:28px">×</button></div>${body}
+ ${x.done?'<p class="muted" style="margin-top:12px">✓ Fait. Bravo !</p>':''}
+ ${G?`<div class="gchat"><p class="eyebrow" style="margin:18px 0 8px">Parler à mon coach</p>
+ <div class="chat">${(x.chat||[]).map(m=>`<div class="msg ${m.r}">${esc(m.t)}</div>`).join('')}</div>
+ <div class="ask" style="margin-top:8px"><textarea id="gq" style="min-height:52px" placeholder="Ex. Ça tire dans mon dos, je comprends pas l'étape 2…"></textarea><button class="mic" data-a="mic" data-for="gq" aria-label="Dicter" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+ <button class="btn sm p" data-a="gask" style="margin-top:8px" ${gchatBusy?'disabled':''}>${gchatBusy?'Ton coach répond…':'Envoyer'}</button></div>`:''}</div></div>`;
+}
+const fmtS=s=>s>=60?Math.floor(s/60)+' min'+(s%60?' '+s%60+' s':''):s+' s';
+async function guideLoad(){
+ const x=gTask();if(!x||!sample){if(!sample)toast('Les coachs ne sont pas disponibles ici');return}
+ guideBusy=true;render();
+ const past=Object.values(st.todo).flat().filter(t=>t.ressenti).slice(-6).map(t=>t.t+' : '+t.ressenti).join(' ; ');
+ try{
+  const r=await sample.json(`Tu es ${x.coach?'le coach '+(CC[x.coach]||CC.maison)[0]:'le coach le plus adapté (sport, santé, moral, maison ou assiette)'} de l'appli d'Orianne. Elle va faire maintenant cette tâche : """${x.t}""". Guide-la concrètement.
+Ce que tu sais d'elle : ${st.profil}
+Ressentis récents sur des exercices : ${past||'aucun'}.
+Si la tâche consiste à écrire ou noter quelque chose (journal, liste, réussites, gratitude…), réponds avec type "ecrire" : une intro de 1 ou 2 phrases qui explique quoi écrire, et "aide" = un exemple de début de phrase.
+Sinon, réponds avec type "etapes" : 3 à 7 étapes très simples, une action par étape, phrases courtes, tutoiement. Mets "secondes" > 0 seulement pour une étape qui se chronomètre (tenir un étirement, ranger 5 minutes…), sinon 0. Pour les exercices physiques : très doux, jamais de douleur, adapté à ce qu'elle a écrit sur sa santé.
+JSON : {"type":"ecrire|etapes","intro":"","aide":"","etapes":[{"texte":"","secondes":0}],"question":"une question pour savoir comment ça s'est passé"}`,{cache:false,modelTier:'default'});
+  if(r&&(r.type==='ecrire'||(r.etapes||[]).length)){r.etapes=(r.etapes||[]).filter(e=>e&&e.texte).slice(0,8).map(e=>({texte:String(e.texte),secondes:Math.max(0,Math.min(1800,+e.secondes||0))}));x.g=r;x.gok=[]}
+ }catch(e){toast(e&&e.code==='rate_limited'?'Petite pause, réessaie dans un moment':'Ton coach n\'a pas pu répondre')}
+ guideBusy=false;save();render();
+}
+async function guideSend(){
+ const x=gTask(),t=($('#gnote')?.value||'').trim();if(!x||!t)return;
+ x.note=t;guideBusy=true;render();
+ try{const r=await sample(`Tu es le coach Moral d'Orianne, une amie gentille et honnête. Elle a fait la tâche « ${x.t} » et a écrit : """${t}"""
+Réponds-lui en 2 ou 3 phrases courtes, en français, chaleureuses et sincères, en reprenant un détail précis de ce qu'elle a écrit. Pas de flatterie vide.`,{cache:false});x.reply=r.text;}
+ catch(e){if(e&&e.code==='cancel'){guideBusy=false;save();render();return}x.reply='Bien joué d\'avoir pris ce moment pour toi.'}
+ x.done=true;guideBusy=false;save();render();toast('Bravo, c\'est fait ✓');
+}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(a.currentTime+.6)}catch(e){}}
+function timerGo(i,sec){
+ if(tmr){clearInterval(tmr.h);const same=tmr.i===i;tmr=null;if(same){render();return}}
+ const end=Date.now()+sec*1000;tmr={i,h:setInterval(()=>{const left=Math.max(0,Math.round((end-Date.now())/1000)),el=$('#t'+i);if(el)el.textContent=fmtS(left);
+  if(left<=0){clearInterval(tmr.h);tmr=null;beep();const x=gTask();if(x){x.gok=[...new Set([...(x.gok||[]),i])];checkDone(x)}save();render();toast('Temps écoulé ✓')}},250)};
+ render();
+}
+function checkDone(x){if(x.g&&x.g.type!=='ecrire'&&(x.gok||[]).length===(x.g.etapes||[]).length&&x.ressenti){x.done=true}}
+
+
+async function gAsk(){
+ const x=gTask(),q=($('#gq')?.value||'').trim();if(!x||!q||gchatBusy)return;
+ if(!sample){toast('Les coachs ne sont pas disponibles ici');return}
+ x.chat=x.chat||[];x.chat.push({r:'u',t:q});gchatBusy=true;render();
+ const G=x.g||{};
+ try{
+  const r=await sample.json(`Tu es ${x.coach?'le coach '+(CC[x.coach]||CC.maison)[0]:'son coach'} d'Orianne. Elle fait en ce moment la tâche « ${x.t} ».
+${G.type==='ecrire'?'Elle doit écrire : '+(G.intro||''):'Les étapes actuelles : '+(G.etapes||[]).map((e,i)=>(i+1)+'. '+e.texte+(e.secondes?' ('+e.secondes+' s)':'')).join(' ')}. Étapes déjà faites : ${(x.gok||[]).map(i=>i+1).join(', ')||'aucune'}.
+Ce que tu sais d'elle : ${st.profil}
+Conversation : ${x.chat.slice(-8).map(m=>(m.r==='u'?'Orianne : ':'Coach : ')+m.t).join(' | ')}
+Réponds à son dernier message en français, comme une amie gentille et claire, 80 mots maximum, phrases courtes. Si elle a mal : dis-lui d'arrêter, propose plus doux ou de faire une pause, et de voir un médecin ou un kiné si ça dure. Si elle ne comprend pas une étape : réexplique-la autrement, très simplement. Si c'est trop facile ou trop dur : adapte.
+Si les étapes doivent changer, donne les nouvelles étapes complètes dans "etapes", sinon laisse une liste vide.
+JSON : {"reponse":"","etapes":[{"texte":"","secondes":0}]}`,{cache:false,modelTier:'default'});
+  x.chat.push({r:'a',t:String(r.reponse||'')});
+  const ne=(r.etapes||[]).filter(e=>e&&e.texte);
+  if(ne.length&&G.type!=='ecrire'){G.etapes=ne.slice(0,8).map(e=>({texte:String(e.texte),secondes:Math.max(0,Math.min(1800,+e.secondes||0))}));x.gok=[];x.done=false;toast('Ton coach a adapté les étapes')}
+ }catch(e){x.chat.pop();toast(e&&e.code==='rate_limited'?'Petite pause, réessaie dans un moment':'Ton coach n\'a pas pu répondre')}
+ if(x.chat.length>30)x.chat.splice(0,x.chat.length-30);
+ gchatBusy=false;save();render();const gc=document.querySelector('.gchat .chat');if(gc)gc.scrollTop=1e9;
+}
+
+/* ---------- MÉTÉO ---------- */
+const VIG={vert:'#5bb974',jaune:'#f2c94c',orange:'#f2994a',rouge:'#eb5757',violet:'#a06ad8',gris:'#9a9aa8'};
+let meteoBusy=false;
+function meteoCard(){
+ const M=st.meteo,d=M&&M.d,old=!M||Date.now()-M.at>3*36e5;
+ const v=d&&VIG[String(d.vigilance||'').toLowerCase()]?String(d.vigilance).toLowerCase():'';
+ const src=(M&&M.src||[]).filter(x=>/^https:\/\//.test(x.url)).slice(0,3);
+ return `<section class="card meteo" style="grid-column:1/-1">
+ <div class="row" style="justify-content:space-between;align-items:flex-start"><div><p class="eyebrow" style="margin:0 0 6px">Le Robert · Martinique</p><h2>Le ciel du jour</h2></div>
+ <button class="btn sm ${old?'p':''}" data-a="meteo" ${meteoBusy?'disabled':''}>${meteoBusy?'Je regarde le ciel…':'Actualiser'}</button></div>
+ ${d?`<div class="mgrid"><div><span class="temp">${esc(d.temp||'–')}</span><p style="margin:2px 0 0">${esc(d.ciel||'')}</p></div>
+ <div class="mdet"><span>Pluie<b>${esc(d.pluie||'–')}</b></span><span>Vent<b>${esc(d.vent||'–')}</b></span></div>
+ <div class="vig" style="--v:${v?VIG[v]:'var(--line)'}"><i></i><div><small>Vigilance Météo-France</small><b>${v?v[0].toUpperCase()+v.slice(1):'<a href="https://meteofrance.mq/fr/vigilance" target="_blank" rel="noopener">Voir la couleur du jour</a>'}</b>${d.phenomenes?`<span>${esc(d.phenomenes)}</span>`:''}</div></div></div>
+ ${d.conseil?`<p class="reply" style="margin-top:14px">${esc(d.conseil)}</p>`:''}
+ ${v==='orange'||v==='rouge'||v==='violet'?'<div class="warn" style="border-left-color:'+VIG[v]+'">Alerte importante : vérifie tout de suite sur le site officiel et suis les consignes de la préfecture.</div>':''}
+ <p class="muted" style="font-size:13px;margin-top:10px">Trouvé sur internet ${M.at?'à '+new Date(M.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''}${d.maj?' · info de '+esc(d.maj):''}. Peut avoir un peu de retard.${src.length?' Sources : '+src.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||'source')}</a>`).join(', '):''} · <a href="https://meteofrance.mq" target="_blank" rel="noopener">Site officiel Météo-France</a></p>`
+ :`<p class="muted">Appuie sur « Actualiser » pour voir la météo et la vigilance du moment.</p>`}
+ </section>`;
+}
+async function meteo(){
+ if(!window.claude){meteoLibre();return}
+ if(!sample){toast('La météo n\'est pas disponible ici');return}
+ try{const lim=await sample.limits();if(!lim||!lim.webSearch){toast('La recherche internet n\'est pas disponible ici');return}}catch(e){}
+ meteoBusy=true;render();
+ const t=new Date();
+ try{
+  const r=await sample(`Nous sommes le ${fmt(key(t))}, il est ${t.getHours()}h${pad(t.getMinutes())} en Martinique. Cherche sur internet la météo actuelle et celle d'aujourd'hui au Robert (Martinique), et la vigilance Météo-France en cours pour la Martinique (couleur et phénomènes).
+Réponds UNIQUEMENT avec un objet JSON, sans rien autour :
+{"temp":"ex. 27°C","ciel":"ex. Averses passagères","pluie":"ex. 60 %","vent":"ex. 25 km/h","vigilance":"vert, jaune, orange, rouge, violet ou gris","phenomenes":"ex. Fortes pluies et orages, ou vide","conseil":"une phrase courte et gentille pour Orianne, en français, adaptée au temps (sport dehors ou à la maison, parapluie, arroser ou pas ses semis…)","maj":"heure ou date de l'info si connue"}
+Si tu ne trouves pas une valeur, mets "?" sans inventer.`,{webSearch:true,cache:false});
+  const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw 0;
+  st.meteo={at:Date.now(),d:JSON.parse(m[0]),src:(r.sources||[]).map(x=>({url:String(x.url||''),title:String(x.title||'')}))};
+ }catch(e){toast(e&&e.code==='rate_limited'?'Petite pause, réessaie dans un moment':'Je n\'ai pas trouvé la météo, réessaie')}
+ meteoBusy=false;save();render();
+}
+
+
+/* ---------- ANNIVERSAIRE (surprise) ---------- */
+const isBday=()=>{const d=new Date();return d.getMonth()===0&&d.getDate()===5};
+const SEAL=(o)=>`<svg viewBox="0 0 220 150" class="env ${o?'open':''}" aria-hidden="true"><rect x="10" y="20" width="200" height="120" rx="3" fill="#efe4cf"/><path d="M10 22L110 92L210 22" fill="none" stroke="#c9b48e" stroke-width="1.5"/><path d="M10 138L85 74M210 138L135 74" stroke="#d8c7a6" stroke-width="1"/>${o?'':'<circle cx="110" cy="88" r="20" fill="#8e1f2c"/><circle cx="110" cy="88" r="15" fill="none" stroke="#b03443" stroke-width="1.5"/><text x="110" y="95" text-anchor="middle" font-family="Cormorant Garamond,serif" font-style="italic" font-size="20" fill="#f1d9b5">O</text>'}</svg>`;
+function teaser(){
+ const t=new Date(),y=t.getMonth()===0&&t.getDate()>5?t.getFullYear()+1:(t.getMonth()===0?t.getFullYear():t.getFullYear()+1);
+ const n=dd(y+'-01-05',key(t));if(n>31||n<1)return '';
+ return `<section class="card teaser" style="margin-top:22px" data-a="peek"><div class="row" style="flex-wrap:nowrap;gap:16px">${SEAL(false)}<div><p class="eyebrow" style="margin:0 0 6px">Lettre scellée</p><h2>Quelque chose t'attend</h2><p class="muted" style="margin:4px 0 0">Elle s'ouvrira le 5 janvier. Encore ${n} jour${n>1?'s':''}.</p></div></div></section>`;
+}
+const BDM=['Ne rien faire de sérieux, c\'est permis','Manger un dessert que tu adores','Passer du temps avec quelqu\'un que tu aimes','Prendre une photo souvenir de ta journée','Écrire un mot pour la Orianne de l\'an prochain'];
+function bdayCard(k){
+ const l=L(k),y=new Date().getFullYear(),age=y-2005,cap=st.capsule||{},old=cap[y-1];
+ const letter=`Orianne,
+
+Aujourd'hui tu as ${age} ans, et cette journée t'appartient entièrement.
+
+Il y a quelques semaines, un soir tard, tu as décidé que tes semaines n'allaient plus filer sans toi. Tu as planté de la menthe et des fleurs, tu as fait tes exercices sur ton lit, et tu as construit ton propre planner. Ça, c'est toi : quelqu'un qui se relève et qui avance, même doucement.
+
+Cette année, Miannaelle va continuer d'écrire. Amel va trouver sa voix. Et toi, tu vas trouver la tienne encore un peu plus.
+
+Sois douce avec toi aujourd'hui. Mange ce que tu aimes, ris fort, laisse les gens qui t'aiment te le montrer.
+
+Joyeux anniversaire.
+Ton planner, et tous tes coachs`;
+ return `<section class="card bdcard" style="margin-top:22px">
+ ${l.letter?`<p class="eyebrow" style="margin:0 0 10px">Ouverte le 5 janvier</p><div class="letter">${esc(letter)}</div>`:`<button class="sealbtn" data-a="openletter" aria-label="Ouvrir la lettre">${SEAL(false)}<span>Une lettre pour toi. Touche le sceau pour l'ouvrir.</span></button>`}
+ </section>
+ ${l.letter?`<div class="grid"><section class="card"><h2>Tes missions d'anniversaire</h2><p class="muted">Aujourd'hui, tes missions normales sont en pause.</p>
+ ${BDM.map((t,i)=>`<label class="chk"><input type="checkbox" data-a="bdm" data-i="${i}" ${(l.bdm||[]).includes(i)?'checked':''}>${t}</label>`).join('')}</section>
+ <section class="card"><h2>Capsule temporelle</h2>
+ ${old?`<p class="muted">Le mot que tu t'es écrit il y a un an :</p><div class="reply">${esc(old)}</div>`:''}
+ <p class="muted">Écris un mot à la Orianne de tes ${age+1} ans. Tu le retrouveras ici le 5 janvier ${y+1}.</p>
+ <textarea id="capsule" placeholder="Chère moi du futur…">${esc(cap[y]||'')}</textarea></section></div>`:''}`;
+}
+function fireworks(){let o='';[[50,60,'#f1d9b5'],[150,48,'#e8b994'],[100,90,'#f4e8df']].forEach(([x,y,c],j)=>{for(let k=0;k<12;k++){const a=k*Math.PI/6;o+=`<path class="fw" style="animation-delay:-${j*.9}s" d="M${x+Math.cos(a)*6} ${y+Math.sin(a)*6}L${x+Math.cos(a)*18} ${y+Math.sin(a)*18}" stroke="${c}" stroke-width="1" stroke-linecap="round"/>`}});return o}
+function confetti(){
+ const c=document.createElement('canvas');c.className='conf';document.body.append(c);const x=c.getContext('2d');let W=c.width=innerWidth,H=c.height=innerHeight;
+ const P=[...Array(120)].map(()=>({x:Math.random()*W,y:-Math.random()*H,v:1+Math.random()*2.5,r:2+Math.random()*4,a:Math.random()*6,c:['#d9b77f','#f1d9b5','#e8b994','#fff4e2'][Math.floor(Math.random()*4)]}));
+ let t0=performance.now();(function f(t){x.clearRect(0,0,W,H);P.forEach(p=>{p.y+=p.v;p.a+=.05;x.fillStyle=p.c;x.save();x.translate(p.x+Math.sin(p.a)*10,p.y);x.rotate(p.a);x.fillRect(-p.r/2,-p.r,p.r,p.r*2);x.restore()});if(t-t0<7000)requestAnimationFrame(f);else c.remove()})(t0);
+}
+
+/* ---------- SEMAINE ---------- */
+let wOff=0;
+function vWeek(){
+ const t=new Date(),mon=add(t,-wd(t)+7*wOff),tk=key(t);
+ const wk=[...Array(7)].map((_,i)=>key(add(mon,i)));
+ const gym=wk.map(k=>!!(st.log[k]||{}).gym);
+ return `
+ <div class="grid"><section class="card"><h2 style="font-size:22px">Habitude de la semaine : salle de sport</h2>
+ <p class="muted">Objectif : au moins 1 fois. Touche le jour où tu y es allée.</p>
+ <div class="dots">${wk.map((k,i)=>`<button data-a="gym" data-k="${k}" class="${gym[i]?'on':''}" aria-label="${DAYS[i]}">${DAYS[i][0]}</button>`).join('')}</div>
+ <div class="row" style="justify-content:space-between"><div><span class="big">${streak()}</span> <span class="muted">semaine${streak()>1?'s':''} d'affilée</span></div>
+ <button class="btn sm" data-a="restart">J'ai craqué, je recommence</button></div></section>
+ <section class="card"><h2 style="font-size:22px">Ajouter une mission</h2>
+ <input type="text" id="nt" placeholder="Ex. Appeler la MDPH">
+ <div class="row" style="margin-top:8px"><select id="nd" style="flex:1">${DAYS.map((d,i)=>`<option value="${i}" ${i===wd(t)?'selected':''}>Chaque ${d.toLowerCase()}</option>`).join('')}<option value="once">Une seule fois (date)</option></select>
+ <input type="date" id="ndate" value="${tk}" style="flex:1"></div>
+ <div class="row" style="margin-top:8px"><select id="nc" style="flex:1">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><input type="text" id="nh" placeholder="Heure (option)" style="flex:1"></div>
+ <button class="btn p" data-a="addtask" style="margin-top:10px">Ajouter</button></section></div>
+ <div class="row" style="justify-content:space-between;margin:26px 4px 8px"><button class="btn sm" data-a="wprev" aria-label="Semaine précédente">←</button><b>${wOff===0?'Cette semaine':wOff===1?'Semaine prochaine':wOff===-1?'Semaine dernière':'Semaine du '+parse(wk[0]).getDate()+'/'+(parse(wk[0]).getMonth()+1)}</b><button class="btn sm" data-a="wnext" aria-label="Semaine suivante">→</button></div>
+ <div class="days">${wk.map((k,i)=>{const it=items(k),nd=(st.todo[k]||[]).filter(x=>x.done).length+Object.values((st.log[k]||{}).hab||{}).filter(Boolean).length+it.filter(x=>x.done).length;return `<section class="card day ${k===tk?'today':''}"><h3>${DAYS[i]}<small class="muted">${parse(k).getDate()}</small></h3>${nd?`<p class="muted" style="margin:2px 0 6px">✓ ${nd} chose${nd>1?'s':''} faite${nd>1?'s':''}</p>`:''}${(st.todo[k]||[]).length?`<p class="muted" style="margin:0 0 6px;font-size:13px">Liste : ${(st.todo[k]||[]).map(x=>esc(x.t)).join(' · ')}</p>`:''}
+ ${it.map(x=>`<div class="task ${x.done?'done':''} ${x.cancel||x.moved?'cancel':''}"><button class="tick" data-a="tick" data-id="${x.id}" data-k="${k}" ${x.cancel||x.moved?'disabled':''} aria-label="Fait">${x.done?'✓':''}</button><div class="tt"><b>${esc(x.t)}</b><small><span class="dot" style="background:${(CATS[x.c]||CATS.moi)[1]}"></span>${x.h?esc(x.h)+' · ':''}${x.src==='t'?'chaque semaine':'une fois'}${x.moved?' · reportée':x.cancel?' · annulée':''}</small></div><button class="x" data-a="${x.src==='t'?'deltask':'delextra'}" data-id="${x.id}" aria-label="Supprimer">×</button></div>`).join('')||'<p class="muted">Libre</p>'}</section>`}).join('')}</div>`;
+}
+function streak(){
+ const t=new Date();let mon=add(t,-wd(t)),n=0;
+ const has=m=>[...Array(7)].some((_,i)=>(st.log[key(add(m,i))]||{}).gym);
+ const rs=st.restart?parse(st.restart):null;
+ if(!has(mon))mon=add(mon,-7);
+ while(has(mon)&&(!rs||add(mon,6)>=rs)){n++;mon=add(mon,-7)}
+ return n;
+}
+
+/* ---------- COACHS ---------- */
+function vCoach(){
+ const c=COACH[coach],h=st.chats[coach]||[];
+ return `<section class="card" style="margin-top:14px"><div class="coaches">${Object.entries(COACH).map(([k,v])=>`<button class="cbtn ${k===coach?'on':''}" data-a="coach" data-c="${k}"><span class="av" style="background:${v.c}">${v.i}</span>${v.n}</button>`).join('')}</div></section>
+ <section class="card" style="margin-top:14px"><h2 style="font-size:24px">Coach ${c.n}</h2>
+ ${sample===null?'<p class="muted">Les coachs se connectent… S\'ils ne répondent pas, ouvre l\'appli depuis Claude.</p>':''}
+ <div class="chat" id="chat">${h.length?h.map((m,i)=>`<div class="msg ${m.r}">${esc(m.t)}${m.src&&m.src.length?`<div class="srcs">${m.src.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${OFF.test(x.url)?'<em>officiel</em> ':'<em class="no">à vérifier</em> '}${esc(x.title||host(x.url))}</a>`).join('')}</div>`:''}${coach==='droits'&&m.r==='a'?`<button class="btn sm keep" data-a="keepdroit" data-i="${i}">${(st.dossier||[]).some(d=>d.t===m.t)?'Gardé ✓':'Garder dans mon dossier'}</button>`:''}</div>`).join(''):`<div class="msg a">Coucou Orianne ! Je suis ton coach ${c.n.toLowerCase()}. Pose-moi ta question, je te réponds simplement, étape par étape.</div>`}</div>
+ <div class="sugg">${c.s.map(s=>`<button class="btn sm" data-a="sug" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ <div class="ask"><textarea id="cq" placeholder="Écris au coach…"></textarea><button class="mic" data-a="mic" data-for="cq" aria-label="Dicter" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+ <div class="row" style="margin-top:8px"><button class="btn p" data-a="send" ${busy?'disabled':''}>${busy?'Le coach écrit…':'Envoyer'}</button>${h.length?'<button class="btn sm" data-a="clearchat">Nouvelle conversation</button>':''}</div>
+ <p class="muted" style="margin-top:10px">Les coachs ne remplacent pas un médecin. Si tu te sens vraiment mal, parles-en à quelqu'un de confiance ou appelle le 3114 (gratuit, 24h/24).</p></section>
+ <details class="card" style="margin-top:14px"><summary style="font-weight:600;cursor:pointer">Ce que les coachs savent de moi</summary>
+ <p class="muted">Ils lisent ce texte avant de te répondre. Tu peux le changer quand tu veux.</p>
+ <textarea id="profil" style="min-height:160px">${esc(st.profil)}</textarea></details>`;
+}
+function ctx(){
+ const t=new Date(),k=key(t),last=[...Array(7)].map((_,i)=>key(add(t,-i)));
+ const moods=last.map(d=>(st.log[d]||{}).mood).filter(Boolean);
+ if(coach==='droits')return droitsCtx();
+ return `Tu es "Coach ${COACH[coach].n}", un des 5 coachs de l'appli planner d'Orianne. Réponds TOUJOURS en français, comme une amie de son âge, gentille, drôle, honnête : si elle a tort, guide-la gentiment. Phrases courtes et simples, étapes numérotées si besoin, réponse courte (moins de 120 mots), quelques emojis ok. Très clair, une chose à la fois.
+Sécurité : tu n'es pas médecin. Pour la santé, conseille médecin, pharmacien, kiné ou gynéco quand il faut. Si elle exprime une détresse grave ou des idées noires, réponds avec douceur et invite-la à parler à quelqu'un de confiance ou à appeler le 3114 (gratuit, 24h/24) ; en urgence le 15 ou le 112.
+Ce qu'elle a écrit sur elle : ${st.profil||'(rien)'}
+Aujourd'hui : ${fmt(k)}, ${t.getHours()}h. Sa semaine type : ${st.tasks.map(x=>DAYS[x.d]+' '+x.t).join(' ; ')}.
+Aime : ${st.likes.join(', ')||'?'}. N'aime pas : ${st.dislikes.join(', ')||'?'}. Humeurs des 7 derniers jours (1 à 5) : ${moods.join(',')||'non notées'}. Prochaine étape d'écriture : ${st.nextWrite}. À la maison : ${ZONES.map(([z,n])=>n+' : '+(st.frigo[z].join(', ')||'rien')).join(' ; ')}.`;
+}
+async function send(q){
+ q=(q||'').trim();if(!q||busy)return;
+ if(!sample){toast('Les coachs ne sont pas disponibles ici');return}
+ const h=st.chats[coach]=(st.chats[coach]||[]);h.push({r:'u',t:q});busy=true;render();
+ const box=document.createElement('div');box.className='msg a';box.textContent='…';$('#chat').append(box);box.scrollIntoView({block:'end'});
+ const msgs=h.slice(-12).map((m,i)=>({role:m.r==='u'?'user':'assistant',content:m.t}));
+ while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+ msgs[0]={role:'user',content:ctx()+'\n\nMessage d\'Orianne : '+msgs[0].content};
+ let ws=false;if(coach==='droits'){try{ws=!!(await sample.limits()).webSearch}catch(e){}if(!ws)toast('Recherche internet indisponible : réponse sans sources, à vérifier')}
+ try{const r=await sample(msgs,{cache:false,webSearch:ws,onText:({text})=>{box.textContent=text;$('#chat').scrollTop=1e9}});h.push({r:'a',t:r.text,src:(r.sources||[]).filter(x=>/^https:\/\//.test(x.url||'')).slice(0,6).map(x=>({url:String(x.url),title:String(x.title||'')}))});}
+ catch(e){h.pop();toast(e&&e.code==='rate_limited'?'Le coach fait une pause, réessaie dans un moment':'Le coach n\'a pas pu répondre')}
+ if(h.length>40)h.splice(0,h.length-40);busy=false;save();render();
+}
+async function tell(){
+ const q=($('#tell')?.value||'').trim();if(!q||busy)return;
+ if(!sample){toast('Claude n\'est pas disponible ici');return}
+ busy=true;props=null;propReply='';render();
+ const t=new Date();
+ try{
+  const r=await sample.json(`Tu aides Orianne à remplir son planner. Aujourd'hui : ${fmt(key(t))} (${key(t)}). Elle écrit : """${q}"""
+Transforme ça en missions datées. Réponds en JSON : {"reponse":"une phrase gentille en français, courte","ajouts":[{"titre":"court","date":"AAAA-MM-JJ","heure":"HH:MM ou vide","categorie":"une de: sport, rdv, papier, ecrire, moral, moi, maison, bilan"}]}. Si une date est floue, prends le prochain jour qui correspond. Si rien à ajouter, liste vide.`,{cache:false});
+  propReply=r.reponse||'';props=(r.ajouts||[]).filter(a=>a&&a.titre&&/^\d{4}-\d\d-\d\d$/.test(a.date));
+  st._tell='';
+ }catch(e){toast('Claude n\'a pas pu répondre, réessaie')}
+ busy=false;save();render();
+}
+
+
+/* ---------- CUISINE ---------- */
+const ZONES=[['frigo','Frigo','Ex. œufs, yaourt, fromage, jambon'],['fruits','Fruits et légumes','Ex. bananes, mangue, tomates, oignon'],['placard','Placard','Ex. pâtes, riz, farine, thon, lait de coco'],['congel','Congélateur','Ex. poulet, fruits rouges, légumes']];
+const MEALS=['Petit-déjeuner','Smoothie','Déjeuner','Dîner','Goûter'];
+let cooking=false,mealType=null,quick=false;
+function defMeal(){const h=HOUR();return h<10?'Petit-déjeuner':h<15?'Déjeuner':h<17?'Goûter':'Dîner'}
+function vCuisine(){
+ mealType=mealType||defMeal();
+ const tot=ZONES.reduce((a,[z])=>a+st.frigo[z].length,0),M=st.meal;
+ return `<div class="grid">
+ <section class="card" style="grid-column:1/-1"><h2 style="font-size:28px;font-style:italic">Qu'est-ce qu'on mange ?</h2>
+ <p class="muted">Je compose ton repas avec ce que tu as à la maison (${tot} ingrédient${tot>1?'s':''} noté${tot>1?'s':''}), en respectant ce que tu aimes.</p>
+ <div class="row">${MEALS.map(x=>`<button class="btn sm ${x===mealType?'p':''}" data-a="meal" data-v="${x}">${x}</button>`).join('')}</div>
+ <label class="chk"><input type="checkbox" id="quick" ${quick?'checked':''}>Rapide, moins de 15 minutes</label>
+ <button class="btn p" data-a="compose" ${cooking||!tot?'disabled':''}>${cooking?'Je cuisine dans ma tête…':tot?'Compose mon repas':'Ajoute d\'abord ce que tu as ↓'}</button>
+ ${M?`<div class="recipe"><small class="muted">${esc(M.type)} · ${esc(M.temps||'')}</small><h3>${esc(M.titre)}</h3>
+ <p class="muted" style="margin:4px 0">Avec : ${(M.ingredients||[]).map(esc).join(', ')}${(M.bases||[]).length?' + '+(M.bases||[]).map(esc).join(', '):''}</p>
+ ${(M.manque||[]).length?`<p class="muted" style="margin:4px 0">En option si tu en as : ${(M.manque||[]).map(esc).join(', ')}</p>`:''}
+ <ol class="steps">${(M.etapes||[]).map((e,i)=>`<li><label><input type="checkbox" data-a="step" data-i="${i}" ${(M.ok||[]).includes(i)?'checked':''}><span>${esc(e)}</span></label></li>`).join('')}</ol>
+ ${M.astuce?`<div class="warn">${esc(M.astuce)}</div>`:''}
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-a="compose">Une autre idée</button><button class="btn sm" data-a="keepmeal">Garder la recette</button><button class="btn sm" data-a="usedmeal">J'ai utilisé ces ingrédients</button></div></div>`:''}</section>
+ ${ZONES.map(([z,n,ph])=>`<section class="card"><h2 style="font-size:22px">${n}</h2>
+ <div>${st.frigo[z].map((x,i)=>`<span class="chip">${esc(x)}<button class="x" data-a="delfood" data-z="${z}" data-i="${i}" aria-label="Retirer">×</button></span>`).join('')||'<p class="muted">Vide pour l\'instant.</p>'}</div>
+ <div class="row" style="margin-top:8px"><input type="text" id="f-${z}" placeholder="${ph}" style="flex:1"><button class="btn sm" data-a="addfood" data-z="${z}">Ajouter</button></div>
+ <small class="muted">Tu peux en mettre plusieurs d'un coup, séparés par des virgules.</small></section>`).join('')}
+ <section class="card"><h2 style="font-size:22px">Mes goûts</h2>
+ <p class="muted">J'aime</p><div>${st.likes.map((x,i)=>`<span class="chip">${esc(x)}<button class="x" data-a="dellike" data-l="likes" data-i="${i}" aria-label="Retirer">×</button></span>`).join('')}</div>
+ <div class="row"><input type="text" id="likeIn" placeholder="Ex. mangue, pâtes…" style="flex:1"><button class="btn sm" data-a="addlike" data-l="likes">Ajouter</button></div>
+ <p class="muted" style="margin-top:12px">J'aime pas</p><div>${st.dislikes.map((x,i)=>`<span class="chip">${esc(x)}<button class="x" data-a="dellike" data-l="dislikes" data-i="${i}" aria-label="Retirer">×</button></span>`).join('')}</div>
+ <div class="row"><input type="text" id="dislikeIn" placeholder="Ex. brocolis…" style="flex:1"><button class="btn sm" data-a="addlike" data-l="dislikes">Ajouter</button></div>
+ <p class="muted" style="margin-top:12px">Mes recettes</p>
+ ${st.recettes.map((r,i)=>`<details class="ex"><summary>${esc(r.t)}</summary><p style="white-space:pre-wrap">${esc(r.x)}</p><button class="btn sm" data-a="delrec" data-i="${i}">Supprimer</button></details>`).join('')}
+ <input type="text" id="recT" placeholder="Nom de la recette" style="margin-top:6px"><textarea id="recX" placeholder="Ingrédients et étapes" style="margin-top:6px;min-height:60px"></textarea>
+ <div class="row" style="margin-top:6px"><button class="btn sm" data-a="addrec">Garder la recette</button><button class="btn sm" data-a="gocoach" data-c="assiette">Parler au coach assiette</button></div></section>
+
+ </div>`;
+}
+async function compose(){
+ if(!sample){toast('Claude n\'est pas disponible ici');return}
+ cooking=true;render();
+ const inv=ZONES.map(([z,n])=>n+' : '+(st.frigo[z].join(', ')||'rien')).join('\n');
+ try{
+  const r=await sample.json(`Tu es le coach assiette d'Orianne. Ce qu'elle a écrit sur elle : ${st.profil||'(rien)'}. Pas de régime strict. Compose UN ${mealType}${quick?' rapide (moins de 15 minutes)':''} avec SEULEMENT ce qu'elle a à la maison, plus des bases (sel, poivre, huile, eau, épices courantes).
+Ce qu'elle a :\n${inv}
+Elle aime : ${st.likes.join(', ')||'?'}. Elle n'aime pas (ne jamais utiliser) : ${st.dislikes.join(', ')||'rien de noté'}.${st.meal?' Pas la même idée que : '+st.meal.titre+'.':''}
+Équilibré et gourmand, pas triste. Étapes très simples, 6 étapes maximum, en français, phrases courtes.
+Réponds en JSON : {"titre":"","temps":"ex. 15 min","ingredients":["ingrédients de sa liste, écrits comme dans sa liste"],"bases":["sel"],"manque":["1 ou 2 options facultatives max, sinon vide"],"etapes":[""],"astuce":"une petite astuce sympa"}`,{cache:false,modelTier:'default'});
+  st.meal={...r,type:mealType,ok:[]};
+ }catch(e){toast(e&&e.code==='rate_limited'?'Petite pause, réessaie dans un moment':'Je n\'ai pas pu composer, réessaie')}
+ cooking=false;save();render();
+}
+
+/* ---------- BIEN-ÊTRE ---------- */
+function wheelSvg(){
+ const n=WHEEL.length,cx=150,cy=150,R=110,prev=st.wheelHist[st.wheelHist.length-1];
+ const arc=(i,v,cls)=>{const a0=(i/n)*2*Math.PI-Math.PI/2,a1=((i+1)/n)*2*Math.PI-Math.PI/2,r=R*v/10;
+  return `<path d="M${cx},${cy} L${cx+r*Math.cos(a0)},${cy+r*Math.sin(a0)} A${r},${r} 0 0 1 ${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} Z" ${cls}/>`};
+ let s=`<svg viewBox="0 0 300 300">`;
+ for(let i=0;i<n;i++)s+=arc(i,10,'fill="var(--chip)" stroke="var(--line)"');
+ for(let i=0;i<n;i++)s+=arc(i,st.wheel[WHEEL[i]]??5,`fill="var(--acc)" opacity="${.45+i%2*.25}"`);
+ if(prev)for(let i=0;i<n;i++)s+=arc(i,prev.v[WHEEL[i]]??5,'fill="none" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".5"');
+ for(let i=0;i<n;i++){const a=((i+.5)/n)*2*Math.PI-Math.PI/2;s+=`<text x="${cx+(R+24)*Math.cos(a)}" y="${cy+(R+24)*Math.sin(a)+4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${WHEEL[i]}</text>`}
+ return s+'</svg>';
+}
+function vMoi(){
+ const t=new Date(),wk=[...Array(7)].map((_,i)=>key(add(t,i-6)));
+ const yr=st.regles.filter(d=>d.startsWith(String(t.getFullYear()))).length;
+ return `<div class="grid">
+ <section class="card"><h2 style="font-size:22px">Ma semaine d'humeur</h2>
+ <div class="mood" style="margin-top:10px">${wk.map(k=>{const m=(st.log[k]||{}).mood;return `<div style="flex:1;text-align:center"><div style="font-size:26px">${m?MOODS[m-1]:'·'}</div><small class="muted">${DAYS[wd(parse(k))].slice(0,3)}</small></div>`}).join('')}</div>
+ <h3 style="font-size:18px;margin-top:16px">Sommeil</h3>
+ ${wk.map(k=>{const l=st.log[k]||{};return `<div class="stat" style="grid-template-columns:4em minmax(0,1fr)"><span>${DAYS[wd(parse(k))].slice(0,3)}</span><span class="muted">${l.lever?'Levée '+esc(l.lever):'—'}${l.coucher?' · couchée '+esc(l.coucher):''}</span></div>`}).join('')}</section>
+
+ <section class="card wheel"><h2 style="font-size:22px">Ma roue de la vie</h2><p class="muted">Note chaque partie de ta vie sur 10.${st.wheelHist.length?' Les pointillés : ton dernier bilan.':''}</p>
+ ${wheelSvg()}
+ ${WHEEL.map(w=>`<div class="sl"><span>${w}</span><input type="range" min="0" max="10" value="${st.wheel[w]??5}" data-w="${w}"><b>${st.wheel[w]??5}</b></div>`).join('')}
+ <button class="btn sm" data-a="wheelsave" style="margin-top:10px">Garder ce bilan</button></section>
+
+ <section class="card"><h2 style="font-size:22px">Ma santé</h2>
+ <p class="muted">Mes règles : ${yr} fois en ${t.getFullYear()}. Note-les, ça aidera beaucoup ton médecin.</p>
+ <button class="btn sm p" data-a="regles">Elles sont arrivées aujourd'hui</button>
+ <div style="margin-top:6px">${st.regles.slice(-6).map((d,i,a)=>`<span class="chip">${esc(fmt(d))}<button class="x" data-a="delregle" data-d="${esc(d)}" aria-label="Retirer">×</button></span>`).join('')}</div>
+ <h3 style="font-size:18px;margin-top:16px">Mes rendez-vous</h3>
+ ${st.rdv.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`<div class="task"><div class="tt"><b>${esc(r.t)}</b><small>${esc(fmt(r.date))}${r.h?' · '+esc(r.h):''}</small></div><button class="x" data-a="delrdv" data-id="${r.id}" aria-label="Supprimer">×</button></div>`).join('')||'<p class="muted">Aucun pour l\'instant.</p>'}
+ <input type="text" id="rdvT" placeholder="Ex. Médecin, kiné, gynéco"><div class="row" style="margin-top:6px"><input type="date" id="rdvD" style="flex:1"><input type="time" id="rdvH" style="flex:1"></div>
+ <button class="btn sm" data-a="addrdv" style="margin-top:6px">Ajouter le rendez-vous</button></section>
+ </div>
+ <div class="grid" style="margin-top:22px">${seanceCard()}${soirCard()}</div>
+ <h3 class="sec">Coach sport : mes exercices</h3>
+ <section class="card"><p class="muted">Va doucement avec ton dos et tes jambes. Si ça fait mal, tu arrêtes. Trop facile ? Passe à 15 répétitions, 3 tours, et tiens 3 secondes en haut.</p>
+ ${EX.map(([n,z,s])=>`<details class="ex"><summary>${n}&nbsp;<small class="muted">· ${z}</small></summary><ol>${s.map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join('')}</section>`;
+}
+
+/* ---------- SÉANCES GUIDÉES (programmes écrits à l'avance, gratuits) ---------- */
+const E=(t,s)=>({t,s});
+const ECHAUF=[E('Échauffement : marche sur place, tranquille, et laisse tes bras se balancer.',90),E('Fais rouler tes épaules lentement : 5 fois vers l\'arrière, puis 5 fois vers l\'avant.',45)];
+const RETOUR=[E('Assise, pose tes mains ouvertes sur tes cuisses, paume vers le haut. Laisse-les se détendre et respire doucement.',45),E('Pour finir : 5 grandes respirations. Inspire par le nez, souffle longtemps par la bouche. Bravo.',45)];
+const PAUSE=E('Pause. Bois une gorgée d\'eau et respire.',40);
+const tours=(n,list)=>{const r=[];for(let i=0;i<n;i++){if(i)r.push(E('Tour '+(i+1)+' sur '+n+'. Même chose, à ton rythme.',15));r.push(...list);if(i<n-1)r.push(PAUSE)}return r};
+const NIV=[
+ {n:'Tout doux',min:10,etapes:[...ECHAUF,
+  E('Bascule du bassin. Allongée sur le dos, genoux pliés. Souffle en collant le bas du dos au sol, puis relâche. 10 fois, lentement.',60),
+  E('Pont fessier, sans bande. Pousse sur tes pieds et monte doucement les fesses, puis redescends. 8 fois.',60),
+  PAUSE,
+  E('Coquille, d\'un côté. Couchée sur le côté, genoux pliés, pieds collés. Ouvre le genou du dessus, puis referme. 8 fois.',45),
+  E('Coquille, de l\'autre côté. 8 fois. Si ce côté fatigue plus vite, fais-en moins : c\'est normal.',45),
+  E('Assis-debout. Assieds-toi sur une chaise stable, puis relève-toi, en t\'aidant des mains si besoin. 6 fois.',60),
+  E('Écartement des bras. Assise, la bande dans les deux mains, bras devant toi. Écarte les mains, puis reviens. 8 fois. Main fatiguée : bande autour du poignet.',45),
+  ...RETOUR]},
+ {n:'Tranquille',min:15,etapes:[...ECHAUF,...tours(2,[
+  E('Pont fessier avec la bande au-dessus des genoux. Monte, serre 2 secondes, redescends doucement. 10 fois.',60),
+  E('Coquille avec la bande : 10 fois d\'un côté, puis 10 fois de l\'autre. Moins d\'un côté si besoin.',75),
+  E('Assis-debout. Lève-toi de la chaise et rassieds-toi doucement. 8 fois.',50),
+  E('Écartement des bras avec la bande. 10 fois, en serrant le haut du dos.',45),
+  E('Biceps. Un pied sur la bande, l\'autre bout dans la main. Plie le coude et redescends doucement. 10 fois chaque bras.',60)]),
+  ...RETOUR]},
+ {n:'Je me sens prête',min:20,etapes:[...ECHAUF,...tours(3,[
+  E('Pont fessier avec la bande. Monte, tiens 2 secondes en haut, redescends. 12 fois.',60),
+  E('Coquille avec la bande : 12 fois d\'un côté, puis 12 fois de l\'autre.',75),
+  E('Squat avec la bande, en tenant le dossier d\'une chaise. Descends comme pour t\'asseoir, genoux vers l\'extérieur, puis remonte. 10 fois.',50),
+  E('Pompes contre le mur. Mains sur le mur, à hauteur des épaules. Plie les coudes, puis repousse. 8 fois.',45),
+  E('Écartement des bras avec la bande. 12 fois.',45)]),
+  ...RETOUR]}];
+const SOIR=c=>[
+ E('Pose ton téléphone loin du lit, en mode nuit. Baisse les lumières de ta chambre.',0),
+ E('Prépare ton thé du soir et prends ton magnésium.',0),
+ E('Prépare une petite chose pour demain : tes vêtements ou ton sac.',0),
+ E('Pense à ton truc positif du jour. Tu peux l\'écrire dans l\'onglet Jour.',0),
+ E('Respiration du soir. Inspire par le nez pendant 4 secondes, puis souffle doucement par la bouche pendant 6 secondes. Recommence jusqu\'à la fin du minuteur.',90),
+ E('Ouvre et ferme doucement tes mains 5 fois, puis laisse-la se reposer.',30),
+ E('Au lit vers '+c.replace(':','h')+'. Bonne nuit, Orianne.',0)];
+const doux=()=>{const m=new Date().getMonth();return m>=10||m<=1};
+let sea=null,seaH=null,seaLeft=0;
+const seaSteps=()=>sea?(sea.type==='soir'?SOIR(st.soir.cible):NIV[sea.niv-1].etapes):[];
+function dire(t){if(!st.voix||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.95;const v=speechSynthesis.getVoices().find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function seaStop(){clearInterval(seaH);seaH=null}
+function seaGo(i){seaStop();sea.i=i;const s=seaSteps()[i];seaLeft=s?s.s:0;if(s)dire(s.t);else dire(sea.type==='soir'?'Ta routine est finie. Bonne nuit.':'Bravo, ta séance est finie.')}
+function seaTimer(){
+ if(seaH){seaStop();render();return}
+ if(seaLeft<=0)seaLeft=seaSteps()[sea.i].s;
+ const end=Date.now()+seaLeft*1000;
+ seaH=setInterval(()=>{seaLeft=Math.max(0,Math.round((end-Date.now())/1000));const el=$('#seaT');if(el)el.textContent=fmtS(seaLeft);
+  if(seaLeft<=0){seaStop();beep();const nx=seaSteps()[sea.i+1];dire(nx?'C\'est fini. Quand tu es prête : étape suivante.':'C\'est fini.');render()}},250);
+ render();
+}
+function seaSheet(){
+ const S=seaSteps(),i=sea.i,s=S[i],fin=i>=S.length,soir=sea.type==='soir';
+ const titre=soir?'Ma routine du soir':'Séance · niveau '+sea.niv+' · '+NIV[sea.niv-1].n;
+ let body;
+ if(fin)body=soir?`<p class="reply">Ta routine est finie. Bonne nuit, Orianne 🌙</p><button class="btn p" data-a="seaclose">Fermer</button>`
+  :`<p style="font-size:20px">Bravo, ta séance est finie ✓</p><p>Comment c'était ?</p><div class="row">${FEEL.map(f=>`<button class="btn sm ${sea.r===f?'p':''}" data-a="seafeel" data-v="${esc(f)}">${f}</button>`).join('')}</div>
+   ${sea.r==='J\'ai eu mal'?'<div class="warn">Arrête-toi pour aujourd\'hui. Si la douleur revient ou dure, parles-en à ton médecin ou à un kiné.</div>':''}
+   ${sea.r?'<button class="btn p" data-a="seaclose" style="margin-top:12px">Fermer</button>':''}`;
+ else body=`<p class="muted" style="margin:0 0 6px">Étape ${i+1} sur ${S.length}</p><div class="bar"><i style="width:${Math.round(i/S.length*100)}%"></i></div>
+  <p style="font-size:20px;line-height:1.5;margin:16px 0">${esc(s.t)}</p>
+  ${s.s>0?`<p class="big" style="margin:0" id="seaT">${fmtS(seaLeft||s.s)}</p><button class="btn sm ${seaH?'':'p'}" data-a="seatimer" style="margin:8px 0 4px">${seaH?'Pause':'Lancer le minuteur'}</button>`:''}
+  <div class="row" style="margin-top:14px">${i>0?'<button class="btn sm" data-a="seaprev">← Précédente</button>':''}<button class="btn ${s.s>0&&seaH?'sm':'p'}" data-a="seanext">${i===S.length-1?'Terminer':'Étape suivante →'}</button></div>`;
+ return `<div class="gwrap" id="ssheet"><div class="gsheet card" role="dialog" aria-label="${esc(titre)}"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><p class="eyebrow" style="margin:0 0 6px">${esc(titre)}</p><h2>${soir?'Doucement vers le sommeil':'À ton rythme'}</h2></div><button class="x" data-a="seaclose" aria-label="Fermer" style="font-size:28px">×</button></div>
+ ${body}
+ <p class="muted" style="margin-top:16px;font-size:14px">${soir?'':'Si ça fait mal, tu arrêtes. '}<button class="btn sm" data-a="voix" style="margin-left:4px">Voix du coach : ${st.voix?'oui':'non'}</button></p></div></div>`;
+}
+function nivConseil(){
+ const n=st.sport.niv,after=st.seances.slice(st.seances.map(x=>x.niv===0).lastIndexOf(true)+1);
+ const last=after.filter(x=>x.niv===n).slice(-3),prev=after.slice(-1)[0],two=after.slice(-2);
+ if(prev&&(prev.r==='J\'ai eu mal'||(two.length===2&&two.every(x=>x.r==='Difficile')))&&n>1)return {txt:'Ta dernière séance était dure. On redescend d\'un niveau, le temps que ça redevienne agréable ?',a:'nivdown',b:'Redescendre'};
+ if(n<3&&last.length===3&&last.every(x=>x.r==='Facile')&&!doux())return {txt:'Tes 3 dernières séances étaient faciles. Tu veux monter d\'un niveau ?',a:'nivup',b:'Monter d\'un niveau'};
+ return null;
+}
+function seanceCard(){
+ const n=st.sport.niv,c=sea?null:nivConseil(),k=key(new Date()),wk=[...Array(7)].map((_,i)=>key(add(new Date(),-i)));
+ const faites=st.seances.filter(x=>wk.includes(x.d)).length;
+ return `<section class="card"><p class="eyebrow" style="margin:0 0 6px">Coach sport</p><h2 style="font-size:22px">Ma séance à la maison</h2>
+ <p class="muted">Guidée étape par étape, avec minuteur et voix. Tout en douceur : sans torsion ni saut.</p>
+ <div class="row">${NIV.map((v,j)=>`<button class="btn sm ${j+1===n?'p':''}" data-a="seaniv" data-v="${j+1}">${j+1}. ${v.n} · ${v.min} min</button>`).join('')}</div>
+ ${doux()&&n>1?'<p class="muted" style="margin-top:10px">C\'est la saison douce : la séance « Tout doux » compte autant.</p>':''}
+ ${c?`<div class="planbox" style="margin-top:12px"><p style="margin:0 0 8px">${c.txt}</p><div class="row"><button class="btn sm p" data-a="${c.a}">${c.b}</button><button class="btn sm" data-a="nivstay">Rester ici</button></div></div>`:''}
+ <button class="btn p" data-a="seago" style="margin-top:12px">Commencer ma séance</button>
+ <p class="muted" style="margin-top:10px">${faites?`Cette semaine : ${faites} séance${faites>1?'s':''} ✓`:'Une séance par-ci par-là, c\'est déjà très bien.'}</p></section>`;
+}
+const mins=h=>{if(!/^\d\d:\d\d$/.test(h||''))return null;let [a,b]=h.split(':').map(Number),m=a*60+b;if(m<12*60)m+=24*60;return m};
+const hm=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+function soirCard(){
+ const c=st.soir.cible,wk=[...Array(7)].map((_,i)=>key(add(new Date(),-i-1)));
+ const tenu=wk.filter(k=>{const m=mins((st.log[k]||{}).coucher);return m!==null&&m<=mins(c)+10}).length;
+ const peut=tenu>=5&&mins(c)>mins('21:30')&&(!st.soir.pas||dd(key(new Date()),st.soir.pas)>=7);
+ const fait=st.soir.faits.includes(key(new Date()));
+ return `<section class="card"><p class="eyebrow" style="margin:0 0 6px">Coach sommeil</p><h2 style="font-size:22px">Ma routine du soir</h2>
+ <p class="muted">7 petites étapes pour aller doucement vers le sommeil.</p>
+ <p style="margin:10px 0">Ce soir, vise <b>${c.replace(':','h')}</b> pour te coucher.</p>
+ ${peut?`<div class="planbox"><p style="margin:0 0 8px">Tu as tenu ton heure ${tenu} soirs sur 7. On avance d'un quart d'heure, à ${hm(mins(c)-15).replace(':','h')} ?</p><div class="row"><button class="btn sm p" data-a="soiravance">Oui, on avance</button><button class="btn sm" data-a="soirnon">Pas maintenant</button></div></div>`:''}
+ <button class="btn p" data-a="soirgo" style="margin-top:12px">${fait?'Refaire ma routine':'Commencer ma routine'}</button>
+ ${fait?'<p class="muted" style="margin-top:10px">Routine faite ce soir ✓</p>':''}</section>`;
+}
+
+/* ---------- PROJETS ---------- */
+function vProj(){
+ const t=new Date(),mon=add(t,-wd(t));
+ const wk=[...Array(7)].map((_,i)=>key(add(mon,i)));
+ const ses=wk.filter(k=>(st.log[k]||{}).ecrit).length,tk=key(t),todayW=(st.log[tk]||{}).ecrit;
+ return `<div class="grid">
+ <section class="card"><h2 style="font-size:22px">Atelier d'écriture</h2>
+ <a class="atl" href="https://claude.ai/artifact/EidR3nQjn1WizGwyjm4Yhm" target="_blank" rel="noopener"><b>Atelier de Miannaelle</b><br>Ouvrir mon atelier →</a>
+ <p class="muted">Prochaine étape</p><input type="text" id="nextW" value="${esc(st.nextWrite)}">
+ <p class="muted" style="margin-top:12px">Séances cette semaine : <b>${ses} sur 2</b></p><div class="bar"><i style="width:${Math.min(100,ses*50)}%"></i></div>
+ <p class="muted" style="margin-top:12px">Aujourd'hui j'ai écrit…</p>
+ <div class="row">${[['main','À la main'],['clavier','Au clavier'],['oral','À l\'oral']].map(([v,n])=>`<button class="btn sm ${todayW===v?'p':''}" data-a="ecrit" data-v="${v}">${n}</button>`).join('')}</div></section>
+
+ <section class="card"><h2 style="font-size:22px">Ma paperasse</h2><p class="muted">Une démarche par semaine, pas plus.</p><button class="btn sm" data-a="gocoach" data-c="droits" style="margin-bottom:8px">Demander au coach Droits</button>
+ ${st.papier.map(p=>`<div class="task ${p.ok?'done':''}"><button class="tick" data-a="pap" data-id="${p.id}" aria-label="Fait">${p.ok?'✓':''}</button><div class="tt"><b>${esc(p.t)}</b></div><button class="x" data-a="delpap" data-id="${p.id}" aria-label="Supprimer">×</button></div>`).join('')}
+ <div class="row" style="margin-top:8px"><input type="text" id="papIn" placeholder="Nouvelle démarche" style="flex:1"><button class="btn sm" data-a="addpap">Ajouter</button></div></section>
+ </div>
+ <div class="grid">${dossierCard()}</div>
+ <h3 class="sec">Mon bilan des 15 derniers jours</h3>${bilan()}
+ <div class="grid" style="margin-top:16px">${backupCard()}${codeCard()}</div>`;
+}
+
+/* ---------- mon code secret (carte) ---------- */
+let codeUI=null,codeKey='';
+function codeCard(){
+ const on=!!CR.v,pw=(id,ph)=>`<input type="password" id="${id}" placeholder="${ph}" autocomplete="new-password" style="margin-top:8px">`;
+ let body;
+ if(codeUI==='cle')body=`<p>Voici ta <b>clé de secours</b>. Elle sert si un jour tu oublies ton code.</p><div class="codekey">${esc(codeKey)}</div>
+  <p class="muted">Écris-la sur un papier, et range-le avec tes papiers importants. Je ne la garde nulle part : elle ne s'affichera plus.</p>
+  <button class="btn p" data-a="codecleok">Je l'ai écrite ✓</button>`;
+ else if(!on&&codeUI==='activer')body=`<p class="muted">Choisis un code d'au moins 4 caractères, facile à retenir pour toi.</p>${pw('cd1','Mon code')}${pw('cd2','Écris-le une 2e fois')}
+  <div class="warn" style="margin-top:12px">Important : si tu oublies ton code, il te faudra ta clé de secours. Sans les deux, personne ne pourra ouvrir tes données, même pas moi.</div>
+  <div class="row" style="margin-top:12px"><button class="btn sm p" data-a="codeon">Activer mon code</button><button class="btn sm" data-a="codeno">Pas maintenant</button></div>`;
+ else if(on&&codeUI==='changer')body=`${pw('cd1','Mon nouveau code')}${pw('cd2','Écris-le une 2e fois')}<div class="row" style="margin-top:12px"><button class="btn sm p" data-a="codechg">Garder ce nouveau code</button><button class="btn sm" data-a="codeno">Annuler</button></div>`;
+ else if(on&&codeUI==='enlever')body=`<p>Sans code, tes données restent sur ton appareil, mais elles ne sont plus protégées. Tes anciens fichiers de sauvegarde gardent leur code.</p><div class="row"><button class="btn sm p" data-a="codeoff">Oui, enlever le code</button><button class="btn sm" data-a="codeno">Non, le garder</button></div>`;
+ else if(on)body=`<p>Ton planner est protégé ✓ Ton code te sera demandé à chaque ouverture.</p>
+  <div class="row"><button class="btn sm" data-a="codeui" data-v="changer">Changer mon code</button><button class="btn sm" data-a="codecle">Nouvelle clé de secours</button><button class="btn sm" data-a="codeui" data-v="enlever">Enlever le code</button></div>`;
+ else body=`<p class="muted">Protège ton planner avec un code. Il te sera demandé à chaque ouverture, et tes fichiers de sauvegarde seront protégés aussi.</p><button class="btn sm p" data-a="codeui" data-v="activer">Choisir mon code</button>`;
+ return `<section class="card"><h2 style="font-size:22px">Mon code secret</h2>${body}</section>`;
+}
+async function codeActiver(code){
+ const dk=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+ const sec=secoursNew(),v={code:await wrapDK(dk,code),sec:await wrapDK(dk,secoursNorm(sec)),le:new Date().toISOString()};
+ await IDB.set('verrou',v);CR.dk=dk;CR.v=v;
+ await IDB.set('st',await chiffrer(JSON.parse(JSON.stringify(st))));
+ try{await IDB.del('avant-reprise')}catch(e){}
+ bkOld=null;lsPut();return sec;
+}
+
+/* ---------- mes sauvegardes (fichier) ---------- */
+let bkPrev=null,bkOld=null;
+const BK=LSK+'-derniere-sauvegarde';
+function backupCard(){
+ let last='';try{last=localStorage.getItem(BK)||''}catch(e){}
+ const p=bkPrev;
+ return `<section class="card"><h2 style="font-size:22px">Mes sauvegardes</h2>
+ <p class="muted">${CR.v?'Une photo de toutes tes données, rangée dans un fichier protégé par ton code ✓ Tu peux le ranger sur ton Google Drive.':'Une photo de toutes tes données, rangée dans un fichier. Sans code secret, garde-le sur ton ordinateur, pas sur Internet.'}</p>
+ <div class="row"><button class="btn sm p" data-a="bkexp">Sauvegarder dans un fichier</button><button class="btn sm" data-a="bkpick">Reprendre un fichier</button></div>
+ <input type="file" id="bkFile" accept=".json,application/json" hidden>
+ ${p&&p.lock?`<div style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px"><p style="margin:0 0 8px">Ce fichier est protégé par un code. Écris le code (ou la clé de secours) de ce fichier :</p><input type="password" id="bkCode" placeholder="Code du fichier" autocomplete="off"><div class="row" style="margin-top:10px"><button class="btn sm p" data-a="bkunlock">Ouvrir ce fichier</button><button class="btn sm" data-a="bkno">Annuler</button></div></div>`:''}
+ ${p&&!p.lock?`<div style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px"><p style="margin:0 0 6px"><b>Ce fichier contient :</b></p><p class="muted" style="margin:0 0 10px">${p.resume}</p><p style="margin:0 0 12px">Remplacer tes données actuelles par celles de ce fichier ? Je garde une copie de tes données actuelles, au cas où.</p><div class="row"><button class="btn sm p" data-a="bkok">Oui, remplacer</button><button class="btn sm" data-a="bkno">Non, garder les miennes</button></div></div>`:''}
+ ${bkOld?`<p style="margin-top:12px"><button class="btn sm" data-a="bkundo">Revenir à mes données d'avant</button></p>`:''}
+ <p class="muted" style="margin-top:12px">${last?'Dernière sauvegarde : '+esc(fmt(last)):'Pas encore de sauvegarde.'}</p></section>`;
+}
+function bkRead(f){
+ f.text().then(txt=>{
+  const non=()=>toast('Ce fichier n\'est pas une sauvegarde du planner');
+  let o;try{o=JSON.parse(txt)}catch(e){non();return}
+  if(o&&o.planner==='orianne'&&o.chiffre&&o.verrou&&o.donnees){bkPrev={lock:o,name:f.name};render();return}
+  const d=o&&o.planner==='orianne'&&o.donnees?o.donnees:o;
+  if(!bkApercu(d,o,f.name))non();
+ }).catch(()=>toast('Je n\'ai pas pu lire ce fichier'));
+}
+function bkApercu(d,o,name){
+ if(!d||typeof d!=='object'||Array.isArray(d)||!('todo' in d||'log' in d||'tasks' in d))return false;
+ const n=x=>Array.isArray(x)?x.length:(x&&typeof x==='object'?Object.keys(x).length:0);
+ const quand=o.le?'Sauvegarde du '+fmt(key(new Date(o.le))):'Fichier « '+esc(name)+' »';
+ bkPrev={data:d,resume:`${quand} · ${n(d.log)} jours de journal · ${n(d.todo)} jours de listes · ${n(d.papier)} démarches · ${n(d.recettes)} recettes`};
+ render();return true;
+}
+function bilan(){
+ const t=new Date(),ks=[...Array(15)].map((_,i)=>key(add(t,-i)));
+ let tot=0,dn=0,gym=0,ecr=0,eau=0,ne=0,moods=[],pos=[];
+ ks.forEach(k=>{const it=items(k).filter(x=>!x.cancel&&!x.moved);tot+=it.length;dn+=it.filter(x=>x.done).length;const l=st.log[k]||{};if(l.gym)gym++;if(l.ecrit)ecr++;if(l.eau){eau+=l.eau;ne++}if(l.mood)moods.push(l.mood);if(l.pos)pos.push([k,l.pos])});
+ const am=moods.length?moods.reduce((a,b)=>a+b)/moods.length:0;
+ const row=(n,v,max,lab)=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${max?Math.min(100,v/max*100):0}%"></i></div><b>${lab}</b></div>`;
+ const days=dd(key(t),st.start);
+ return `<section class="card">${days<14?`<p class="muted">Ton premier vrai bilan arrive dans ${14-days} jour${14-days>1?'s':''}. En attendant, tu vois déjà où tu en es.</p>`:''}
+ ${row('Missions faites',dn,tot,dn+'/'+tot)}${row('Salle de sport',gym,2,gym+'')}${row('Écriture',ecr,4,ecr+'')}${row('Eau (moyenne)',ne?eau/ne:0,8,ne?(eau/ne).toFixed(1):'–')}${row('Humeur',am,5,am?MOODS[Math.round(am)-1]:'–')}
+ <h3 style="font-size:18px;margin-top:16px">Mes trucs positifs</h3>${pos.length?pos.map(([k,p])=>`<p style="margin:6px 0"><small class="muted">${esc(fmt(k))}</small><br>${esc(p)}</p>`).join(''):'<p class="muted">Note ton truc positif chaque soir dans Aujourd\'hui, ils apparaîtront ici.</p>'}</section>`;
+}
+
+/* ---------- rendu ---------- */
+function render(){
+ head();
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+ $('#view').innerHTML=({today:vToday,week:vWeek,coach:vCoach,cuisine:vCuisine,moi:vMoi,proj:vProj})[tab]();
+ $('#gsheet')?.remove();if(guideId)document.body.insertAdjacentHTML('beforeend',guideSheet());
+ $('#ssheet')?.remove();if(sea)document.body.insertAdjacentHTML('beforeend',seaSheet());
+ if(dict)document.querySelectorAll('.mic').forEach(m=>m.hidden=false);
+ const c=$('#chat');if(c)c.scrollTop=1e9;
+}
+
+/* ---------- actions ---------- */
+const findIt=(id,k)=>items(k).find(x=>x.id===id);
+document.addEventListener('click',e=>{
+ const nb=e.target.closest('nav button');if(nb){tab=nb.dataset.tab;moving=null;try{history.replaceState(null,'','#'+tab)}catch(_){}render();scrollTo(0,0);return}
+ const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT')return;
+ if(b.closest('label'))e.preventDefault();
+ const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;
+ const A={
+ tick(){const l=L(k);l.done=l.done||{};l.done[id]=!l.done[id];const x=findIt(id,k);if(x&&(x.gym||/salle de sport/i.test(x.t)))l.gym=l.done[id];if(l.done[id])toast(['Bravo ! 🎉','Bien joué !','Une de plus ✓','Fière de toi !'][Math.floor(Math.random()*4)])},
+ move(){moving=id+'|'+k},mvno(){moving=null},
+ mvok(){const d=$('#mv').value;if(!d)return;const x=findIt(id,k),l=L(k);l.moved=l.moved||{};l.moved[id]=d;st.extra.push({id:uid(),date:d,t:x.t,h:x.h||'',c:x.c,gym:x.gym});moving=null;toast('Reportée, sans souci')},
+ cancel(){const l=L(k);l.cancel=l.cancel||{};l.cancel[id]=true;toast('Annulé, pas grave 💛')},
+ uncancel(){const l=L(k);if(l.cancel)delete l.cancel[id]},
+ hard(){L(key(new Date())).hard=true},hardoff(){L(key(new Date())).hard=false;hardShow=false},
+ mood(){L(key(new Date())).mood=+b.dataset.i},
+ eau(){const l=L(key(new Date())),i=+b.dataset.i;l.eau=l.eau===i?i-1:i},
+ water(){const p=st.garden.find(x=>x.id===id);p.w=key(new Date());toast('Arrosée 💧')},
+ addplant(){const n=$('#newplant').value.trim();if(n)st.garden.push({id:uid(),n,s:key(new Date()),w:''})},
+ tellgo(){tell();return 'x'},
+ propno(){props=null;propReply=''},
+ propok(){document.querySelectorAll('[data-pi]').forEach(c=>{if(c.checked){const p=props[+c.dataset.pi];const cat=CATS[p.categorie]?p.categorie:'moi';st.extra.push({id:uid(),date:p.date,t:p.titre,h:p.heure||'',c:cat});if(cat==='rdv')st.rdv.push({id:uid(),t:p.titre,date:p.date,h:p.heure||''})}});props=null;propReply='';toast('Ajouté à ton planning ✓')},
+ wprev(){wOff--},wnext(){wOff++},
+ meteo(){meteo();return 'x'},
+ guide(){guideId=id;const x=gTask();if(x&&!x.g){guideLoad();return 'x'}},
+ guideload(){guideLoad();return 'x'},gask(){gAsk();return 'x'},gsend(){guideSend();return 'x'},
+ gclose(){guideId=null;if(tmr){clearInterval(tmr.h);tmr=null}},
+ gtimer(){timerGo(+b.dataset.i,+b.dataset.s);return 'x'},
+ gfeel(){const x=gTask();if(!x)return;x.ressenti=b.dataset.v;checkDone(x);if(x.done)toast('Bravo, c\'est fait ✓')},
+ keepdroit(){const h=st.chats.droits||[],i=+b.dataset.i,m=h[i];if(!m)return 'x';st.dossier=st.dossier||[];if(st.dossier.some(d=>d.t===m.t)){toast('Déjà dans ton dossier');return 'x'}const q=(h.slice(0,i).reverse().find(x=>x.r==='u')||{}).t||'';st.dossier.push({id:uid(),q,t:m.t,src:m.src||[],theme:theme(q+' '+m.t),date:key(new Date())});toast('Gardé dans ton dossier droits ✓')},
+ deldroit(){st.dossier=(st.dossier||[]).filter(d=>d.id!==id)},
+ copydroit(){const d=(st.dossier||[]).find(d=>d.id===id);if(d)navigator.clipboard?.writeText(d.t+'\n\nSources :\n'+(d.src||[]).map(x=>x.url).join('\n')).then(()=>toast('Copié ✓'),()=>toast('Copie impossible ici'));return 'x'},
+ planopen(){planOpen=!planOpen},plango(){plan();return 'x'},planno(){planProps=null;planMot=''},
+ planok(){const k=key(new Date());st.todo[k]=st.todo[k]||[];document.querySelectorAll('[data-qi]').forEach(c=>{if(c.checked){const p=planProps[+c.dataset.qi];st.todo[k].push({id:uid(),t:p.titre,coach:CC[p.coach]?p.coach:'maison',q:WHEN.includes(p.quand)?p.quand:'matin',done:false})}});planProps=null;planMot='';planOpen=false;toast('Ta liste est prête ✓')},
+ tdtick(){const x=(st.todo[key(new Date())]||[]).find(x=>x.id===id);if(x){x.done=!x.done;if(x.done)toast(['Bravo ! 🎉','Une de plus ✓','Fière de toi !','Bien joué !'][Math.floor(Math.random()*4)])}},
+ tddel(){const k=key(new Date());st.todo[k]=(st.todo[k]||[]).filter(x=>x.id!==id)},
+ tdtomorrow(){const k=key(new Date()),k2=key(add(new Date(),1)),x=(st.todo[k]||[]).find(x=>x.id===id);if(!x)return;st.todo[k]=st.todo[k].filter(y=>y!==x);(st.todo[k2]=st.todo[k2]||[]).push({...x,done:false});toast('Déplacé à demain, pas de souci')},
+ tdadd(){const v=$('#tdIn').value.trim();if(!v)return 'x';const k=key(new Date());(st.todo[k]=st.todo[k]||[]).push({id:uid(),t:v,coach:'',q:$('#tdQ').value,done:false})},
+ tdaddtom(){const v=$('#tdIn').value.trim();if(!v)return 'x';const k=key(add(new Date(),1));(st.todo[k]=st.todo[k]||[]).push({id:uid(),t:v,coach:'',q:$('#tdQ').value,done:false});toast('Noté pour demain')},
+ habadd(){const v=$('#habIn').value.trim();if(v)st.habits.push({id:uid(),t:v})},
+ habdel(){st.habits=st.habits.filter(h=>h.id!==id)},
+ peek(){toast('Patience… 🤫');return 'x'},
+ openletter(){L(key(new Date())).letter=true;setTimeout(confetti,50)},
+ gym(){const l=L(k);l.gym=!l.gym},
+ restart(){st.restart=key(new Date());toast('C\'est reparti ! Nouvelle série dès aujourd\'hui 💪')},
+ addtask(){const t=$('#nt').value.trim();if(!t)return;const d=$('#nd').value,c=$('#nc').value,h=$('#nh').value.trim();
+  if(d==='once'){st.extra.push({id:uid(),date:$('#ndate').value||key(new Date()),t,h,c})}else st.tasks.push({id:uid(),d:+d,t,h,c,gym:/salle de sport/i.test(t)?1:0});toast('Mission ajoutée')},
+ deltask(){st.tasks=st.tasks.filter(x=>x.id!==id)},delextra(){st.extra=st.extra.filter(x=>x.id!==id)},
+ coach(){coach=b.dataset.c},gocoach(){coach=b.dataset.c;tab='coach'},
+ sug(){send(b.dataset.t);return 'x'},send(){const q=$('#cq').value;send(q);return 'x'},
+ clearchat(){st.chats[coach]=[]},
+ mic(){micGo(b);return 'x'},
+ wheelsave(){st.wheelHist.push({d:key(new Date()),v:{...st.wheel}});if(st.wheelHist.length>12)st.wheelHist.shift();toast('Bilan gardé')},
+ addlike(){const l=b.dataset.l,inp=$(l==='likes'?'#likeIn':'#dislikeIn'),v=inp.value.trim();if(v)st[l].push(v)},
+ dellike(){st[b.dataset.l].splice(+b.dataset.i,1)},
+ meal(){mealType=b.dataset.v},compose(){quick=!!$('#quick')?.checked;compose();return 'x'},
+ step(){return 'x'},
+ keepmeal(){const M=st.meal;st.recettes.push({t:M.titre,x:'Avec : '+(M.ingredients||[]).join(', ')+'\n'+(M.etapes||[]).map((e,i)=>(i+1)+'. '+e).join('\n')});toast('Recette gardée ✓')},
+ usedmeal(){const u=(st.meal.ingredients||[]).map(x=>x.toLowerCase().trim());ZONES.forEach(([z])=>st.frigo[z]=st.frigo[z].filter(x=>!u.includes(x.toLowerCase().trim())));toast('Retiré de tes placards');st.meal=null},
+ addfood(){const z=b.dataset.z,v=$('#f-'+z).value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);v.forEach(x=>{if(!st.frigo[z].some(y=>y.toLowerCase()===x.toLowerCase()))st.frigo[z].push(x)})},
+ delfood(){st.frigo[b.dataset.z].splice(+b.dataset.i,1)},
+ addrec(){const t=$('#recT').value.trim(),x=$('#recX').value.trim();if(t)st.recettes.push({t,x})},
+ delrec(){st.recettes.splice(+b.dataset.i,1)},
+ regles(){const d=key(new Date());if(!st.regles.includes(d))st.regles.push(d);toast('Noté')},
+ delregle(){st.regles=st.regles.filter(x=>x!==b.dataset.d)},
+ addrdv(){const t=$('#rdvT').value.trim(),d=$('#rdvD').value;if(!t||!d){toast('Mets un nom et une date');return 'x'}st.rdv.push({id:uid(),t,date:d,h:$('#rdvH').value})},
+ delrdv(){st.rdv=st.rdv.filter(x=>x.id!==id)},
+ ecrit(){const l=L(key(new Date()));l.ecrit=l.ecrit===b.dataset.v?'':b.dataset.v;if(l.ecrit)toast('Séance d\'écriture notée ✍️')},
+ pap(){const p=st.papier.find(x=>x.id===id);p.ok=!p.ok;if(p.ok)toast('Une démarche de moins !')},
+ delpap(){st.papier=st.papier.filter(x=>x.id!==id)},
+ addpap(){const v=$('#papIn').value.trim();if(v)st.papier.push({id:uid(),t:v,ok:0})},
+ bkexp(){const k=key(new Date()),le=new Date().toISOString(),copie=JSON.parse(JSON.stringify(st));
+  (async()=>{
+   const data=CR.dk?{planner:'orianne',version:2,le,chiffre:true,verrou:{code:CR.v.code,sec:CR.v.sec},donnees:await chiffrer(copie)}:{planner:'orianne',version:1,le,donnees:copie};
+   const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+   const l=document.createElement('a');l.href=u;l.download='planner-orianne-'+k+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+   try{localStorage.setItem(BK,k)}catch(e){}toast(CR.dk?'Sauvegarde protégée prête dans tes Téléchargements ✓':'Sauvegarde prête dans tes Téléchargements ✓');render();
+  })().catch(()=>toast('Je n\'ai pas pu créer la sauvegarde, réessaie'));return 'x'},
+ bkunlock(){const o=bkPrev&&bkPrev.lock,c=($('#bkCode')||{}).value||'';if(!o||!c){toast('Écris le code du fichier');return 'x'}
+  (async()=>{const dk=await ouvrirAvec(o.verrou,c);if(!dk){toast('Ce n\'est pas le bon code pour ce fichier');return}
+   let d;try{d=await dechiffrer(o.donnees,dk)}catch(e){toast('Je n\'ai pas pu ouvrir ce fichier');return}
+   const name=bkPrev.name;bkPrev=null;if(!bkApercu(d,o,name))toast('Ce fichier n\'est pas une sauvegarde du planner');})();return 'x'},
+ codeui(){codeUI=b.dataset.v;return render(),'x'},
+ codeno(){codeUI=null;return render(),'x'},
+ codeon(){const c1=$('#cd1').value,c2=$('#cd2').value;if(c1.length<4){toast('Au moins 4 caractères');return 'x'}if(c1!==c2){toast('Les deux codes ne sont pas pareils');return 'x'}
+  codeActiver(c1).then(sec=>{codeKey=sec;codeUI='cle';status('Protégé par ton code ✓');render();toast('Ton planner est protégé ✓')}).catch(()=>toast('Je n\'ai pas pu activer le code, rien n\'a changé'));return 'x'},
+ codecle(){const sec=secoursNew();wrapDK(CR.dk,secoursNorm(sec)).then(w=>{CR.v.sec=w;return IDB.set('verrou',CR.v)}).then(()=>{codeKey=sec;codeUI='cle';render()}).catch(()=>toast('Je n\'ai pas pu créer la clé'));return 'x'},
+ codecleok(){codeKey='';codeUI=null;return render(),'x'},
+ codechg(){const c1=$('#cd1').value,c2=$('#cd2').value;if(c1.length<4){toast('Au moins 4 caractères');return 'x'}if(c1!==c2){toast('Les deux codes ne sont pas pareils');return 'x'}
+  wrapDK(CR.dk,c1).then(w=>{CR.v.code=w;return IDB.set('verrou',CR.v)}).then(()=>{codeUI=null;render();toast('Ton nouveau code est gardé ✓')}).catch(()=>toast('Je n\'ai pas pu changer le code'));return 'x'},
+ codeoff(){(async()=>{const plain=JSON.parse(JSON.stringify(st));await IDB.set('st',plain);await IDB.del('verrou');CR.dk=null;CR.v=null;codeUI=null;save();render();toast('Code enlevé')})().catch(()=>toast('Je n\'ai pas pu enlever le code'));return 'x'},
+ seaniv(){st.sport.niv=+b.dataset.v},
+ seago(){sea={type:'sport',niv:st.sport.niv,i:0,r:''};seaGo(0)},
+ soirgo(){sea={type:'soir',i:0};seaGo(0)},
+ seanext(){const S=seaSteps();if(sea.i<S.length){seaGo(sea.i+1);if(sea.i>=S.length&&sea.type==='soir'){const k=key(new Date());if(!st.soir.faits.includes(k))st.soir.faits.push(k);if(st.soir.faits.length>400)st.soir.faits.splice(0,st.soir.faits.length-400)}}},
+ seaprev(){if(sea.i>0)seaGo(sea.i-1)},
+ seatimer(){seaTimer();return 'x'},
+ seafeel(){const k=key(new Date());sea.r=b.dataset.v;const prev=st.seances.find(x=>x.d===k&&x.niv===sea.niv&&x.tmp);if(prev)prev.r=sea.r;else st.seances.push({d:k,niv:sea.niv,r:sea.r,tmp:1});L(k).seance=sea.niv;if(sea.r!=='J\'ai eu mal')toast('Bravo Orianne ! 🎉')},
+ seaclose(){seaStop();try{speechSynthesis.cancel()}catch(e){}st.seances.forEach(x=>delete x.tmp);sea=null},
+ voix(){st.voix=!st.voix;if(!st.voix)try{speechSynthesis.cancel()}catch(e){}},
+ nivup(){st.sport.niv=Math.min(3,st.sport.niv+1);toast('Niveau '+st.sport.niv+' : '+NIV[st.sport.niv-1].n)},
+ nivdown(){st.sport.niv=Math.max(1,st.sport.niv-1);st.seances.push({d:key(new Date()),niv:0,r:'retour doux'});toast('On y va plus doucement 💛')},
+ nivstay(){st.seances.push({d:key(new Date()),niv:0,r:'reste'})},
+ soiravance(){st.soir.cible=hm(mins(st.soir.cible)-15);toast('Nouvelle heure : '+st.soir.cible.replace(':','h'))},
+ soirnon(){st.soir.pas=key(new Date())},
+ bkpick(){$('#bkFile').value='';$('#bkFile').click();return 'x'},
+ bkno(){bkPrev=null},
+ bkok(){bkOld=JSON.parse(JSON.stringify(st));const nv=bkPrev.data;bkPrev=null;
+  (IDB.db?idbPut('avant-reprise',bkOld):Promise.resolve()).catch(()=>{}).then(()=>{st=fill(JSON.parse(JSON.stringify(nv)));save();render();toast('Tes données sont reprises ✓')});return 'x'},
+ bkundo(){if(bkOld){st=fill(bkOld);bkOld=null;toast('Tes données d\'avant sont revenues ✓')}}};
+ if(!A[a])return;
+ if(A[a]()==='x')return;
+ save();render();
+});
+document.addEventListener('change',e=>{
+ const t=e.target,k=key(new Date());
+ if(t.dataset.a==='flag'){L(k)[t.dataset.f]=t.checked;save();render()}
+ else if(t.dataset.a==='gstep'){const x=gTask();if(x){const i=+t.dataset.i;x.gok=t.checked?[...new Set([...(x.gok||[]),i])]:(x.gok||[]).filter(y=>y!==i);checkDone(x);save();render()}}
+ else if(t.dataset.a==='hab'){const l=L(k);l.hab=l.hab||{};l.hab[t.dataset.id]=t.checked;if(t.checked)toast('✓');save();render()}
+ else if(t.dataset.a==='bdm'){const l=L(k);l.bdm=l.bdm||[];const i=+t.dataset.i;l.bdm=t.checked?[...new Set([...l.bdm,i])]:l.bdm.filter(x=>x!==i);if(t.checked)toast('🎂');save()}
+ else if(t.dataset.a==='hardt'){const l=L(k);l.hardDone=l.hardDone||[];const i=+t.dataset.i;l.hardDone=t.checked?[...new Set([...l.hardDone,i])]:l.hardDone.filter(x=>x!==i);if(t.checked)toast('Bravo, c\'est déjà beaucoup 💛');save()}
+ else if(t.id==='lever'||t.id==='coucher'){L(k)[t.id]=t.value;save()}
+ else if(t.id==='nextW'){st.nextWrite=t.value;save()}
+ else if(t.dataset.w){st.wheel[t.dataset.w]=+t.value;save();render()}
+ else if(t.dataset.a==='step'){const M=st.meal;M.ok=M.ok||[];const i=+t.dataset.i;M.ok=t.checked?[...M.ok,i]:M.ok.filter(x=>x!==i);if(M.ok.length===(M.etapes||[]).length)toast('Bon appétit Orianne ! 🍽️');save()}
+ else if(t.id==='quick'){quick=t.checked}
+ else if(t.id==='bkFile'){const f=t.files&&t.files[0];if(f)bkRead(f)}
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='posi'){L(key(new Date())).pos=t.value;save()}
+ else if(t.id==='profil'){st.profil=t.value;save()}
+ else if(t.id==='capsule'){st.capsule=st.capsule||{};st.capsule[new Date().getFullYear()]=t.value;save()}
+ else if(t.id==='tell'){st._tell=t.value}
+ else if(t.id==='planIn'){st._plan=t.value}
+ else if(t.id==='gnote'){const x=gTask();if(x&&!x.done)x.note=t.value}
+ else if(t.dataset.w){t.nextElementSibling.textContent=t.value}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='cq'){e.preventDefault();send(e.target.value)}
+ if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='gq'){e.preventDefault();gAsk()}
+ if(e.key==='Enter'&&e.target.id==='tdIn'){e.preventDefault();$('[data-a=tdadd]').click()}
+ if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('f-')){e.preventDefault();e.target.nextElementSibling.click()}});
+
+/* ---------- dictée ---------- */
+let micBtn=null,micBase='';
+function micGo(b){
+ if(!dict)return;
+ if(micBtn){dict.stop().catch(()=>{});return}
+ const f=$('#'+b.dataset.for);micBtn=b;micBase=f.value?f.value.trim()+' ':'';b.classList.add('on');
+ dict.start().catch(err=>{micBtn=null;b.classList.remove('on');if(err&&err.code==='not_granted')toast('Micro refusé, tu peux écrire')});
+}
+function micInit(){
+ dict.onPartial(({text})=>{if(!micBtn)return;const f=$('#'+micBtn.dataset.for);if(f)f.value=micBase+text});
+ dict.onFinal(({text})=>{if(!micBtn)return;micBase+=text+' ';const f=$('#'+micBtn.dataset.for);if(f){f.value=micBase;f.dispatchEvent(new Event('input',{bubbles:true}))}});
+ dict.onState(({state})=>{if(state!=='listening'&&micBtn){micBtn.classList.remove('on');micBtn=null}});
+}
+
+/* ---------- Demander à Claude (gratuit : copier, coller dans ton chat Claude) ---------- */
+let relay=null;
+function relayText(p,json,web){
+ let s;
+ if(Array.isArray(p)){
+  s=p[0].content;
+  if(p.length>1)s+='\n\nSuite de notre conversation :\n'+p.slice(1).map(m=>(m.role==='user'?'Orianne : ':'Coach : ')+m.content).join('\n')+'\n\nRéponds à son dernier message.';
+ }else s=String(p);
+ if(web)s+='\n\nUtilise la recherche web et mets les liens de tes sources à la fin.';
+ if(json)s+='\n\nIMPORTANT : réponds seulement avec le JSON demandé, dans un bloc de code, sans texte autour.';
+ return s;
+}
+function relayJSON(v){
+ const b=v.match(/```(?:json)?\s*([\s\S]*?)```/i);const c=b?b[1]:v;
+ const i=c.search(/[\{\[]/),j=Math.max(c.lastIndexOf('}'),c.lastIndexOf(']'));
+ if(i<0||j<i)return null;
+ try{return JSON.parse(c.slice(i,j+1))}catch(e){return null}
+}
+function relayOpen(){
+ $('#relay')?.remove();
+ document.body.insertAdjacentHTML('beforeend',`<div class="gwrap" id="relay"><div class="gsheet card" role="dialog" aria-label="Demander à Claude">
+ <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><p class="eyebrow" style="margin:0 0 6px">Gratuit · avec ton chat Claude</p><h2>Demander à Claude</h2></div><button class="x" data-r="no" aria-label="Fermer" style="font-size:28px">×</button></div>
+ <ol class="relaysteps">
+ <li><b>Copie la question</b> que j'ai préparée pour toi.<br><button class="btn sm p" data-r="copy">Copier la question</button></li>
+ <li><b>Colle-la dans Claude</b>, puis envoie-la.<br><a class="btn sm" href="https://claude.ai/new" target="_blank" rel="noopener">Ouvrir Claude</a></li>
+ <li><b>Copie toute la réponse</b> de Claude, puis colle-la ici.<textarea id="relayIn" placeholder="Colle ici la réponse de Claude" style="margin-top:8px;min-height:90px"></textarea><button class="btn sm" data-r="paste" style="margin-top:6px">Coller</button></li>
+ </ol>
+ <details style="margin:4px 0 14px"><summary class="muted" style="cursor:pointer">Voir la question</summary><p style="white-space:pre-wrap;font-size:14px" id="relayQ">${esc(relay.txt)}</p></details>
+ <div class="row"><button class="btn p" data-r="ok">Valider la réponse</button><button class="btn sm" data-r="no">Annuler</button></div>
+ </div></div>`);
+}
+function relayClose(){$('#relay')?.remove();relay=null}
+const relaySample=(p,o={})=>new Promise((ok,ko)=>{relay={txt:relayText(p,false,o.webSearch),json:false,ok,ko};relayOpen()});
+relaySample.json=(p,o={})=>new Promise((ok,ko)=>{relay={txt:relayText(p,true,o.webSearch),json:true,ok,ko};relayOpen()});
+relaySample.limits=async()=>({webSearch:true});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-r]');if(!b||!relay)return;
+ const r=b.dataset.r,f=$('#relayIn');
+ if(r==='copy'){navigator.clipboard.writeText(relay.txt).then(()=>toast('Question copiée ✓')).catch(()=>{const d=$('#relay details');if(d)d.open=true;toast('Sélectionne la question et copie-la')})}
+ else if(r==='paste'){navigator.clipboard.readText().then(t=>{if(f){f.value=t;f.focus()}}).catch(()=>toast('Appuie longtemps dans la case, puis « Coller »'))}
+ else if(r==='no'){const ko=relay.ko;relayClose();quiet=Date.now()+500;ko({code:'cancel'});setTimeout(()=>toast('Pas de souci, ce sera pour plus tard'),550)}
+ else if(r==='ok'){
+  const v=(f&&f.value||'').trim();if(!v){toast('Colle d\'abord la réponse de Claude');return}
+  if(relay.json){const o=relayJSON(v);if(!o||typeof o!=='object'){toast('Copie toute la réponse de Claude, avec son bouton Copier');return}const ok=relay.ok;relayClose();ok(o);return}
+  const urls=[...new Set([...v.matchAll(/https:\/\/[^\s)\]>"'«»]+/g)].map(m=>m[0].replace(/[.,;:]+$/,'')))];
+  const text=v.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'$1');
+  const ok=relay.ok;relayClose();ok({text,sources:urls.map(url=>({url,title:''}))});
+ }
+});
+
+/* ---------- météo gratuite (Open-Meteo, sans clé) ---------- */
+const WMO=c=>c===0?'Ciel dégagé':c===1?'Plutôt dégagé':c===2?'Quelques nuages':c===3?'Ciel couvert':c<=48?'Brouillard':c<=57?'Bruine':c===61?'Pluie faible':c===63?'Pluie':c<=67?'Forte pluie':c===80?'Averses légères':c===81?'Averses':c===82?'Fortes averses':c>=95?'Orages':'Temps variable';
+function conseilMeteo(c,pp,t){
+ if(c>=95)return 'Orianne, des orages sont annoncés : reste à l\'abri, et fais plutôt ton sport à la maison aujourd\'hui.';
+ if(pp>=60||(c>=51&&c<=82))return 'Orianne, il risque de pleuvoir : garde un petit parapluie à portée de main. Pas besoin d\'arroser tes semis.';
+ if(t>=31)return 'Orianne, il fait très chaud : bois bien, et bouge plutôt tôt le matin ou à l\'ombre.';
+ return 'Orianne, le temps est doux : c\'est un bon jour pour tes 10 minutes dehors. Regarde si la terre de ta menthe est sèche.';
+}
+async function meteoLibre(){
+ meteoBusy=true;render();
+ try{
+  const j=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=14.68&longitude=-60.94&current=temperature_2m,weather_code,wind_speed_10m&daily=precipitation_probability_max&timezone=America%2FMartinique&forecast_days=1')).json();
+  const c=j.current,pp=j.daily&&j.daily.precipitation_probability_max?j.daily.precipitation_probability_max[0]:null,t=Math.round(c.temperature_2m);
+  st.meteo={at:Date.now(),d:{temp:t+'°C',ciel:WMO(c.weather_code),pluie:pp==null?'?':pp+' % de risque',vent:Math.round(c.wind_speed_10m)+' km/h',vigilance:'',phenomenes:'',conseil:conseilMeteo(c.weather_code,pp||0,t),maj:'Open-Meteo, prévisions du jour'},src:[{url:'https://open-meteo.com/',title:'Open-Meteo'}]};
+ }catch(e){toast('Je n\'ai pas trouvé la météo, réessaie')}
+ meteoBusy=false;save();render();
+}
+
+/* ---------- dictée du navigateur ---------- */
+function speechDict(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
+ let rec=null;const cb={p:()=>{},f:()=>{},s:()=>{}};
+ return {onPartial(f){cb.p=f},onFinal(f){cb.f=f},onState(f){cb.s=f},
+  start(){return new Promise((ok,ko)=>{rec=new R();rec.lang='fr-FR';rec.interimResults=true;rec.continuous=true;
+   rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)cb.f({text:x[0].transcript.trim()});else part+=x[0].transcript}if(part)cb.p({text:part})};
+   rec.onerror=e=>{cb.s({state:'idle'});if(e.error==='not-allowed'||e.error==='service-not-allowed')ko({code:'not_granted'})};
+   rec.onend=()=>cb.s({state:'idle'});
+   rec.onstart=()=>{cb.s({state:'listening'});ok()};
+   try{rec.start()}catch(e){ko(e)}})},
+  stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}};
+}
+if(!window.claude){sample=relaySample;dict=speechDict();if(dict)micInit()}
+
+/* ---------- écran « Ton code secret » à l'ouverture ---------- */
+function verrouEcran(){
+ return new Promise(fini=>{
+  let oubli=false;
+  const dessine=msg=>{
+   $('#lock')?.remove();
+   document.body.insertAdjacentHTML('beforeend',`<div id="lock" role="dialog" aria-label="Code secret"><div class="card lockcard">
+   <p class="eyebrow" style="margin:0 0 8px">Ton planner est protégé</p><h2>${oubli?'Ta clé de secours':'Ton code secret'}</h2>
+   ${oubli?`<p class="muted">Écris la clé de secours que tu as notée sur papier, puis choisis un nouveau code.</p>
+    <input type="text" id="lkSec" placeholder="Ex. ABCDE-FGHJK-…" autocomplete="off" autocapitalize="characters">
+    <input type="password" id="lkN1" placeholder="Nouveau code" style="margin-top:8px"><input type="password" id="lkN2" placeholder="Écris-le une 2e fois" style="margin-top:8px">
+    <button class="btn p" id="lkGo" style="margin-top:12px;width:100%">Ouvrir et garder mon nouveau code</button>
+    <button class="btn sm" id="lkSwap" style="margin-top:10px">J'ai retrouvé mon code</button>`
+   :`<input type="password" id="lkIn" placeholder="Ton code" autocomplete="current-password" style="margin-top:6px">
+    <button class="btn p" id="lkGo" style="margin-top:12px;width:100%">Ouvrir mon planner</button>
+    <button class="btn sm" id="lkSwap" style="margin-top:10px">J'ai oublié mon code</button>`}
+   <p class="muted" id="lkMsg" style="margin-top:12px;min-height:1.4em">${msg||''}</p></div></div>`);
+   const f=$(oubli?'#lkSec':'#lkIn');if(f)f.focus();
+   $('#lkSwap').onclick=()=>{oubli=!oubli;dessine('')};
+   $('#lkGo').onclick=essaie;
+   $('#lock').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();essaie()}});
+  };
+  async function essaie(){
+   const m=$('#lkMsg'),go=$('#lkGo');go.disabled=true;m.textContent='J\'ouvre…';
+   let dk=null;
+   if(!oubli){const c=$('#lkIn').value;if(!c){m.textContent='Écris ton code.';go.disabled=false;return}dk=await ouvrirAvec(CR.v,c);
+    if(!dk){m.textContent='Ce n\'est pas le bon code. Prends ton temps et réessaie.';go.disabled=false;$('#lkIn').select();return}}
+   else{const s=$('#lkSec').value,n1=$('#lkN1').value,n2=$('#lkN2').value;
+    if(n1.length<4){m.textContent='Choisis un nouveau code d\'au moins 4 caractères.';go.disabled=false;return}
+    if(n1!==n2){m.textContent='Les deux codes ne sont pas pareils. Réessaie.';go.disabled=false;return}
+    try{dk=await unwrapDK(CR.v.sec,secoursNorm(s))}catch(e){}
+    if(!dk){m.textContent='Cette clé de secours ne marche pas. Vérifie chaque lettre.';go.disabled=false;return}
+    CR.v.code=await wrapDK(dk,n1);await IDB.set('verrou',CR.v);toast('Ton nouveau code est gardé ✓')}
+   CR.dk=dk;$('#lock').remove();fini();
+  }
+  dessine('');
+ });
+}
+
+/* ---------- appli installable et hors ligne ---------- */
+if('serviceWorker' in navigator&&/^https:|^http:\/\/localhost/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- démarrage ---------- */
+sky();render();
+
+setInterval(()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))head()},60000);
+(async()=>{
+ /* 1. le grand placard ; au premier lancement, on y range mes-donnees.json */
+ try{
+  await IDB.open();
+  const v=await IDB.get('verrou');
+  if(v){CR.v=v;try{localStorage.removeItem(LSK)}catch(e){}st=fill(DEF());render();await verrouEcran();}
+  const saved=await IDB.get('st');
+  if(saved){st=fill(saved.enc?await dechiffrer(saved):saved)}
+  else{
+   try{
+    const r=await fetch('mes-donnees.json',{cache:'no-store'});
+    if(r.ok){st=fill(await r.json());await IDB.set('importe',{depuis:'mes-donnees.json',le:new Date().toISOString()});toast('Tes données sont rangées sur cet appareil ✓')}
+   }catch(e){}
+   await idbPut('st',JSON.parse(JSON.stringify(st)));
+  }
+  loaded=true;status(CR.v?'Protégé par ton code ✓':'Tout est enregistré sur cet appareil ✓');render();
+ }catch(e){status('Gardé dans le petit tiroir de secours')}
+ /* 2. coachs et dictée de claude.ai (remplacés à une prochaine étape) */
+ const c=window.claude;if(!c||!c.use)return;
+ c.use('sample').then(s=>{sample=s;if(tab==='coach')render()}).catch(()=>{});
+ c.use('dictation').then(d=>{if(d){dict=d;micInit();render()}}).catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
