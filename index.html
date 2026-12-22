@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Planner">
 <meta name="claude:search" content="Un planner personnel de bien-être : missions du jour, semaine type, coachs qui répondent (sport, assiette, sommeil, santé, moral), humeur, roue de la vie, jardin, paperasse et suivi d'écriture. Cartes en verre dépoli sur un ciel qui change de couleur selon l'heure : pêche le matin, menthe l'après-midi, lavande le soir, bleu nuit la nuit. Ressemble à un bullet journal ou un habit tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Caveat:wght@500&display=swap">
 <style>
 :root{--bg:#18111f;--paper:#211829;--ink:#f1eaf4;--sub:#b2a3c0;--gold:#d9b77f;--acc:#d9b77f;--line:rgba(217,183,127,.28);--chip:rgba(255,255,255,.04);--card:#211829;--on:#18111f;color-scheme:dark}
 body[data-m=matin]{--bg:#1e1412;--paper:#2a1c19;--ink:#f6ebe2;--sub:#c0a597;--gold:#e8b994;--acc:#e8b994;--line:rgba(232,185,148,.28);--card:#2a1c19;--on:#1e1412}
@@ -87,16 +87,18 @@ body.vivant nav{background:color-mix(in srgb,var(--paper) 86%,transparent)}
 @media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}.bigdate{flex-direction:column;align-items:flex-start;gap:4px}}
 </style>
 <header class="hero">
-  <div>
+  <div class="herocard">
     <p class="eyebrow" id="moment"></p>
     <div class="bigdate"><b id="dnum"></b><i id="date"></i></div>
     <h1 id="hello">Bonsoir, Orianne</h1>
     <div class="rule"></div>
     <p class="bloom" id="bloom"></p>
-    <span class="save" id="save">Chargement…</span>
-    <button class="btn sm" data-a="ciel" style="margin-top:12px">Voir mon ciel</button>
+    <div class="herofoot"><span class="save" id="save">Chargement…</span>
+    <button class="btn sm" data-a="ciel">Voir mon ciel</button><button class="btn sm" data-a="calme" id="calmeBtn" aria-pressed="false">Fond calme</button></div>
+    <div id="rappels" aria-live="polite"></div>
   </div>
   <div class="arch" id="scene"></div>
+  <p id="cielArrive" role="status">Ton ciel arrive…</p>
 </header>
 
 <main id="view"></main>
@@ -281,6 +283,118 @@ body.bday .bigdate i::after{content:' ✦'}
 .gchat .chat{max-height:34vh}
 @media(max-width:560px){.task{flex-wrap:wrap}.task .acts{width:100%;padding-left:42px;justify-content:flex-start}nav button{letter-spacing:.06em}}
 </style>
+<style id="verre">
+/* Style des maquettes validées : verre dépoli clair, Fraunces / Jost / Caveat */
+:root,body[data-m]{--ink:#2a1f33;--sub:#5f5069;--gold:#a3416b;--acc:#2a1f33;--on:#fff;--line:rgba(255,255,255,.8);--chip:rgba(255,255,255,.5);--paper:rgba(255,255,255,.6);--card:rgba(255,255,255,.6);--bg:#cdb8dc;--v1:#e48aa4;--v2:#a37fd8;color-scheme:light}
+body{font:400 17px/1.6 Jost,system-ui,sans-serif;color:var(--ink)}
+#sky{background:linear-gradient(160deg,#f3c8c4,#d2b8e2 55%,#a9b8e6)}
+#sky::after,#voile{display:none}
+h1,h2,h3{font-family:Fraunces,Georgia,serif}
+.card,body.vivant .card,.herocard{background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.85);border-radius:28px;box-shadow:0 22px 48px -22px rgba(42,31,51,.45),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);color:var(--ink)}
+.card::before{display:none}
+.card h2{font:400 27px/1.15 Fraunces,Georgia,serif!important;letter-spacing:-.01em}
+.card h3,.recipe h3,.day h3,details.ex summary,.vig b,.mdet b,.stat b,.atl b,.temp,.big{font-family:Fraunces,Georgia,serif!important;font-style:normal!important}
+.muted,.tt small{color:var(--sub)}
+.eyebrow,.when{font:500 12.5px Jost;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.sec{font:500 13px Jost;letter-spacing:.16em;text-transform:uppercase;color:#fff;text-shadow:0 1px 10px rgba(42,31,51,.6)}
+.btn{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);color:var(--ink);border-radius:99px;font:500 15px Jost;letter-spacing:0;text-transform:none;padding:10px 18px;box-shadow:0 6px 16px -10px rgba(42,31,51,.5)}
+.btn:hover{background:#fff;border-color:#fff}
+.btn.p{background:#2a1f33;border-color:#2a1f33;color:#fff}
+.btn.sm{font-size:14.5px;padding:8px 15px;min-height:40px}
+input[type=text],input[type=password],input[type=date],input[type=time],select,textarea{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);border-radius:14px;padding:10px 12px;color:var(--ink);font-weight:400}
+input:focus,textarea:focus,select:focus{border-color:var(--gold);outline:0}
+input[type=date],input[type=time]{color-scheme:light}
+select option{background:#fff}
+.chip{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.95)}
+.x{color:var(--sub)}
+.task,.task:last-child{background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.8);border-radius:18px;padding:12px 14px;margin:8px 0}
+.tick{border:2px solid #cdb0cc;width:32px;height:32px;flex-basis:32px;color:#fff;background:rgba(255,255,255,.6)}
+.task.done .tick{background:#d9607e;border-color:#d9607e}
+.tt b{font-weight:400;font-size:17px}
+.dot{width:8px;height:8px}
+.mood button{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9);border-radius:18px}
+.mood button.on{background:#fff;border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+.glass button{border:1.5px solid #9fb2df;border-radius:6px 6px 12px 12px;background:rgba(255,255,255,.4)}
+.glass button.on{background:linear-gradient(to top,#8fb4ea 72%,rgba(255,255,255,.4) 72%)}
+.chk input,.prop input,.steps input{accent-color:var(--gold)}
+.warn{background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.85);border-left:3px solid var(--gold);border-radius:14px;color:var(--ink)}
+.reply{background:rgba(255,255,255,.5);border:0;border-left:3px solid var(--gold);border-radius:14px;font:400 17px/1.6 Jost;font-style:normal}
+.mic{background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.95)}
+.mic.on{background:#2a1f33;color:#fff}
+.toast{background:#2a1f33;color:#fff;border-radius:99px;font:500 15px Jost;letter-spacing:0;text-transform:none}
+nav,body.vivant nav{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);border-radius:30px;backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);box-shadow:0 20px 44px -18px rgba(42,31,51,.5)}
+nav button{color:#5f5069;font:500 11.5px Jost!important;letter-spacing:0;text-transform:none;border-radius:20px}
+nav svg{stroke-width:1.7}
+nav button.on{background:#2a1f33;color:#fff}
+nav button.on::after{display:none}
+.day.today{outline:2px solid var(--gold);outline-offset:2px}
+.dots button{border:1.5px solid #cdb0cc;background:rgba(255,255,255,.5);font:500 13px Jost}
+.dots button.on{background:#d9607e;border-color:#d9607e;color:#fff}
+.big,.temp,.stat b{color:var(--gold)}
+.cbtn{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9);border-radius:18px;font:500 13.5px Jost;letter-spacing:0;text-transform:none}
+.cbtn.on{background:#2a1f33;color:#fff;border-color:#2a1f33}
+.av{border:0;background:rgba(255,255,255,.8)!important;color:var(--gold);font:400 22px Fraunces,serif;box-shadow:0 6px 14px -8px rgba(42,31,51,.5)}
+.msg.u{background:#2a1f33;color:#fff}
+.msg.a{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9)}
+.bar{height:8px;background:rgba(255,255,255,.65)}.bar i{background:linear-gradient(90deg,var(--v1),var(--v2))}
+.atl,.recipe,.planbox,.vig{background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.85);border-radius:20px;color:var(--ink)}
+.steps label{background:rgba(255,255,255,.45);border:0;border-radius:12px}
+.meteo a,.srcs a{color:var(--gold)}
+.soft{border-color:#fff}
+.plant .ring{width:56px;height:56px}
+.card,body.vivant .card,.herocard{background:rgba(255,250,253,.7)}
+.mdet{flex-wrap:wrap;gap:10px 24px}.mdet>div{min-width:0}.mdet b{font-size:19px!important;line-height:1.3}
+.vig b{font-size:21px}
+#lock{background:linear-gradient(160deg,#f3c8c4,#d2b8e2 55%,#a9b8e6)}
+.gwrap{background:rgba(42,31,51,.45)}
+/* L'accueil */
+.hero{display:block;padding:0 0 4px}
+.herocard{display:inline-block;max-width:min(100%,600px);padding:20px 26px 18px}
+.herocard .eyebrow{text-transform:none;letter-spacing:.02em;font-size:14.5px;color:var(--sub);margin:0 0 4px}
+.hero h1{font:400 clamp(34px,6vw,48px)/1.1 Fraunces,Georgia,serif;margin:0;color:var(--ink)}
+.hero h1 em{font-style:italic;color:var(--gold)}
+.bigdate,.rule,.arch{display:none}
+body.bday .arch{display:block;max-width:240px;margin-top:12px}
+#bloom{font:500 23px/1.3 Caveat,cursive;color:#7a3d64;margin:6px 0 0}
+.herofoot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px}
+.herofoot .save{margin:0;color:var(--sub);letter-spacing:.06em;font-size:11.5px}
+#calmeBtn.on{background:#2a1f33;color:#fff}
+#rappels .rappel{margin-top:14px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.55);border:1px solid rgba(42,31,51,.08)}
+#rappels .rappel p{margin:0 0 10px;font-size:16px;line-height:1.45;color:#2a1f33}
+#cielArrive{position:fixed;top:calc(env(safe-area-inset-top) + 9vh);left:50%;transform:translateX(-50%);z-index:0;margin:0;padding:8px 18px;border-radius:999px;background:rgba(255,250,253,.75);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#2a1f33;font:500 16px Jost,sans-serif;transition:opacity .8s;pointer-events:none}
+#cielArrive.fini{opacity:0}
+body:not(.vivant) #cielArrive{display:none}
+@media(min-width:700px){#cielArrive{top:auto;bottom:24px;left:auto;right:24px;transform:none}}
+nav button{font-size:12.5px!important;white-space:nowrap;letter-spacing:0!important}
+.herofoot .save{font-size:15px!important}
+/* ---- après le test d'avant-sortie ---- */
+/* 1. lisibilité : aucun texte sous 16 px (consigne : autour de 17-18 px) */
+.wrap .btn.sm,.wrap .btn{font-size:16px}
+.wrap p.muted,.wrap summary.muted,.wrap .muted{font-size:16px}
+.wrap .eyebrow,#moment{font-size:16px}
+.wrap h3.sec{font-size:16px!important}
+.herofoot .save{font-size:14.5px!important;letter-spacing:.04em}
+.wrap small,.wrap .chip,.wrap .warn,.wrap .cbtn,.wrap p.muted,.wrap p.muted a,.wrap .mdet span,.wrap .sl span,.wrap .sl b,.wrap .stat span,.wrap .card.day p{font-size:16px!important}
+/* 2. les titres posés directement sur le paysage : une étiquette de verre pour rester lisibles le jour comme la nuit */
+.wrap h3.sec{display:inline-block;color:#2a1f33!important;background:rgba(255,250,253,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:8px 18px;border-radius:999px;text-shadow:none!important}
+/* 3. tout ce qui se touche fait au moins 44 px (dyspraxie : plus facile à viser) */
+.wrap button.x{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.wrap button.tick{min-width:44px;min-height:44px}
+.wrap input[type=checkbox]{width:28px;height:28px;min-width:28px}
+.wrap label:has(input[type=checkbox]){min-height:44px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.wrap .glass button{min-width:36px;min-height:44px}
+.wrap input[type=range]{height:44px}
+/* Le menu ne cache plus rien : sur ordi, il passe sur le côté */
+@media(min-width:1000px){
+ nav{left:20px;top:50%;bottom:auto;transform:translateY(-50%);width:auto;flex-direction:column;padding:8px}
+ nav button{width:78px;max-width:none}
+ .wrap{max-width:1200px;padding-left:124px;padding-bottom:40px}
+}
+@media(max-width:999px){.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + 120px)}}
+/* téléphone : une bande de ton paysage reste visible en haut, au-dessus des cartes */
+@media(max-width:699px){body.vivant .wrap{padding-top:calc(env(safe-area-inset-top) + 21vh)}
+ .herocard{padding:20px 20px 18px}.herocard h1{margin:4px 0 2px}}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -412,16 +526,17 @@ function scene(){
  st.garden.slice(0,3).forEach((p,i)=>{o+=sprig(20+i*14,270,dd(k,p.s),g)});
  o+=`</g><path d="${A}" fill="none" stroke="${g}" stroke-width="1.1"/><path d="M8 278V100A92 92 0 0 1 192 100V278" fill="none" stroke="${g}" stroke-width=".4" opacity=".6"/></svg>`;
  $('#scene').innerHTML=o;
- $('#bloom').textContent=it.length?(dn===it.length?`Toutes tes fleurs sont écloses. Journée accomplie.`:`${dn} fleur${dn>1?'s':''} éclose${dn>1?'s':''} sur ${it.length}. Chaque mission accomplie en fait éclore une.`):'Journée libre. Ton jardin se repose.';
+ $('#bloom').textContent=it.length?(dn===it.length?`Toutes tes missions sont faites. Belle journée.`:`${dn} mission${dn>1?'s':''} faite${dn>1?'s':''} sur ${it.length}, une à la fois.`):'Journée libre, prends soin de toi.';
 }
-function head(){
+function head(){try{majRappels()}catch(e){}
  const[m,lab,hi]=moment();document.body.dataset.m=m;
  const d=new Date();
  const bd=isBday();document.body.classList.toggle('bday',bd);
- $('#hello').textContent=bd?'Joyeux anniversaire, Orianne':hi+', Orianne';
+ $('#hello').innerHTML=(bd?'Joyeux anniversaire':hi)+', <em>Orianne</em>';
  $('#dnum').textContent=d.getDate();
  $('#date').textContent=d.toLocaleDateString('fr-FR',{month:'long'});
- $('#moment').textContent=bd?'Ton jour  ·  '+(d.getFullYear()-2005)+' ans':d.toLocaleDateString('fr-FR',{weekday:'long'})+'  ·  '+lab;
+ const jr=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),fin=d.getFullYear()===2026?Math.ceil((new Date(2027,0,1)-d)/864e5):0;
+ $('#moment').textContent=bd?'Ton jour  ·  '+(d.getFullYear()-2005)+' ans':jr[0].toUpperCase()+jr.slice(1)+(fin?'  ·  plus que '+fin+' jour'+(fin>1?'s':'')+' avant 2027':'  ·  '+lab);
  scene();
  if(bd){$('#bloom').textContent='Aujourd\'hui, pas de missions. Juste toi.';$('#scene svg').insertAdjacentHTML('beforeend',fireworks());}
  if(false)$('#scene svg').insertAdjacentHTML('beforeend',fireworks());
@@ -458,8 +573,8 @@ function vToday(){
  ${HARD.map((t,i)=>`<label class="chk"><input type="checkbox" data-a="hardt" data-i="${i}" ${(l.hardDone||[]).includes(i)?'checked':''}>${t}</label>`).join('')}
  <button class="btn sm" data-a="hardoff">Ça va mieux, je reviens à ma journée</button></section>`:''}
  <div class="grid">
- ${meteoCard()}
  ${listCard(k)}
+ ${meteoCard()}
  <section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="font-size:26px">Mes missions du jour</h2>${hard?'':'<button class="btn sm" data-a="hard">Journée difficile</button>'}</div>
  ${rdv.map(r=>`<div class="warn">Rendez-vous aujourd'hui : <b>${esc(r.t)}</b>${r.h?' à '+esc(r.h):''}</div>`).join('')}
  ${it.length?it.map(x=>taskRow(x,k)).join(''):'<p class="muted">Rien de prévu aujourd\'hui. Profite, ou ajoute une mission dans Semaine.</p>'}</section>
@@ -476,7 +591,7 @@ function vToday(){
 
  <section class="card"><h2 style="font-size:22px">Mon corps</h2>
  <p class="muted">Eau : ${l.eau||0} verre${(l.eau||0)>1?'s':''} sur 8</p>
- <div class="glass">${Array.from({length:8},(_,i)=>`<button data-a="eau" data-i="${i+1}" class="${(l.eau||0)>i?'on':''}" aria-label="${i+1} verres"></button>`).join('')}</div>
+ <div class="glass">${Array.from({length:8},(_,i)=>`<button data-a="eau" data-i="${i+1}" class="${(l.eau||0)>i?'on':''}" aria-label="${i+1} verre${i?'s':''}"></button>`).join('')}</div>
  ${[['smoo','Smoothie du matin'],['dehors','10 minutes dehors'],['the','Thé ou tisane du soir'],['mag','Magnésium']].map(([f,t])=>`<label class="chk"><input type="checkbox" data-a="flag" data-f="${f}" ${l[f]?'checked':''}>${t}</label>`).join('')}
  <label class="chk"><input type="checkbox" data-a="flag" data-f="gua" ${l.gua?'checked':''}>Guarana / brûleur</label>
  ${h>=12?'<div class="warn">Il est plus de midi : on évite le guarana, sinon il t\'empêche de dormir.</div>':'<div class="warn">Seulement le matin. Demande à ton pharmacien si c\'est ok pour toi.</div>'}</section>
@@ -494,7 +609,9 @@ function propBox(){
  if(!props&&!propReply)return'';
  return `${propReply?`<div class="reply">${esc(propReply)}</div>`:''}${props&&props.length?props.map((p,i)=>`<label class="prop"><input type="checkbox" data-pi="${i}" checked><span><b>${esc(p.titre)}</b><br><small class="muted">${esc(fmt(p.date))}${p.heure?' · '+esc(p.heure):''} · ${(CATS[p.categorie]||CATS.moi)[0]}</small></span></label>`).join('')+`<div class="row"><button class="btn p" data-a="propok">Ajouter à mon planning</button><button class="btn" data-a="propno">Non merci</button></div>`:''}`;
 }
-function plantSvg(days){const g=Math.min(1,Math.max(0,(days-5)/25));const h=8+g*30;
+function plantSvg(days){const p=Math.min(1,Math.max(.04,days/30)),c=2*Math.PI*22;
+ return `<svg viewBox="0 0 56 56" class="ring"><circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5"/><circle cx="28" cy="28" r="22" fill="none" stroke="#5fae8a" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 28 28)"/><text x="28" y="32" text-anchor="middle" font-size="12" fill="#2a1f33" font-family="Jost">${days}j</text></svg>`}
+function plantSvgAncien(days){const g=Math.min(1,Math.max(0,(days-5)/25));const h=8+g*30;
  return `<svg viewBox="0 0 56 56"><path d="M14 40h28l-4 14H18z" fill="#c9764c"/><rect x="12" y="36" width="32" height="6" rx="2" fill="#b0613d"/>${days>=7?`<path d="M28 37V${37-h}" stroke="#2f8a4f" stroke-width="3" stroke-linecap="round"/><ellipse cx="${22-g*4}" cy="${37-h*.6}" rx="${4+g*4}" ry="${2.5+g*2}" fill="#3fae64"/><ellipse cx="${34+g*4}" cy="${37-h*.8}" rx="${4+g*4}" ry="${2.5+g*2}" fill="#3fae64"/>`:'<circle cx="28" cy="35" r="2" fill="#5b3a22"/>'}</svg>`}
 function gardenList(){
  const t=new Date();
@@ -1159,6 +1276,10 @@ document.addEventListener('click',e=>{
  habdel(){st.habits=st.habits.filter(h=>h.id!==id)},
  peek(){toast('Patience… 🤫');return 'x'},
  ciel(){fondCiel(true);return 'x'},
+ calmeoui(){try{localStorage.setItem('fond-calme-propose','1')}catch(e){}if(!estCalme())A.calme();majRappels();return 'x'},
+ calmenon(){try{localStorage.setItem('fond-calme-propose','1')}catch(e){}majRappels();return 'x'},
+ bkplustard(){try{sessionStorage.setItem('bk-plus-tard','1')}catch(e){}majRappels();return 'x'},
+ calme(){try{localStorage.setItem('fond-calme-propose','1')}catch(e){}const on=!estCalme();try{localStorage.setItem('fond-calme',on?'1':'0')}catch(e){}const w=fondW();if(w&&w.calme)try{w.calme(on)}catch(e){}majCalme();return 'x'},
  openletter(){L(key(new Date())).letter=true;setTimeout(confetti,50)},
  gym(){const l=L(k);l.gym=!l.gym},
  restart(){st.restart=key(new Date());toast('C\'est reparti ! Nouvelle série dès aujourd\'hui 💪')},
@@ -1400,6 +1521,17 @@ function verrouEcran(){
 const pretCb=[];let fondSig='';
 const fondW=()=>{try{return $('#fond').contentWindow.fond||null}catch(e){return null}};
 function fondCiel(on){const f=$('#fond');f.classList.toggle('ciel',!!on);f.setAttribute('aria-hidden',on?'false':'true');f.tabIndex=on?0:-1;const w=fondW();if(w)w.ciel(!!on);if(on)try{f.focus()}catch(e){}}
+/* petits rappels doux sous l'accueil : proposer le fond calme une fois, et la copie de sauvegarde */
+function majRappels(){const z=document.getElementById('rappels');if(!z)return;let h='';const lit=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+ if(!lit('fond-calme-propose'))h+='<div class="rappel"><p>Le paysage bouge doucement. Si ça te gêne pour te concentrer, tu peux le figer.</p><div class="row"><button class="btn sm p" data-a="calmeoui">Fond calme</button><button class="btn sm" data-a="calmenon">Le laisser bouger</button></div></div>';
+ const der=lit(BK),jours=der?Math.floor((Date.now()-new Date(der+'T12:00').getTime())/864e5):null;
+ if(!ESSAI_OU_VIDE()&&(jours===null||jours>=14))h+='<div class="rappel"><p>'+(jours===null?'Tes données sont seulement sur cet appareil. Une copie te protège si tu le perds.':'Ta dernière copie date de '+jours+' jours.')+'</p><div class="row"><button class="btn sm p" data-a="bkexp">Faire une copie</button><button class="btn sm" data-a="bkplustard">Plus tard</button></div></div>';
+ z.innerHTML=h}
+function ESSAI_OU_VIDE(){try{return sessionStorage.getItem('bk-plus-tard')==='1'}catch(e){return false}}
+window.fondPret=()=>{const e=document.getElementById('cielArrive');if(e)e.classList.add('fini')};setTimeout(()=>window.fondPret(),25000);
+function estCalme(){try{return localStorage.getItem('fond-calme')==='1'}catch(e){return false}}
+function majCalme(){const b=document.getElementById('calmeBtn');if(!b)return;const on=estCalme();b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on);b.textContent=on?'Fond calme ✓':'Fond calme'}
+document.addEventListener('DOMContentLoaded',majCalme);setTimeout(majCalme,0);
 function fondFx(x){const w=fondW();if(w)try{w.effet(x)}catch(e){}}
 // les petites choses faites dans la journée : missions, liste du jour, habitudes
 function nbFait(k){const l=st.log[k]||{};let n=(st.todo[k]||[]).filter(x=>x.done).length+Object.values(l.hab||{}).filter(Boolean).length;try{n+=items(k).filter(x=>x.done).length}catch(e){}return n}
