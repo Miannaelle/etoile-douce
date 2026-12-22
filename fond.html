@@ -1099,7 +1099,7 @@ canvas.addEventListener('pointerup',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy
  // le ciel ?
  if(r2.direction.y>.02||PAYS[paysage].espace){if(ciellisible()){const nom=nomDuCiel(r2.direction.clone().normalize());if(nom)etiquette(nom,e.clientX,e.clientY)}return}
  // la mer ?
- if(water.visible){const p=new THREE.Vector3();if(r2.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)&&p.distanceTo(camera.position)<2500)rondsDansLEau(p)}});
+ if(water.visible||merDouce.visible){const p=new THREE.Vector3();if(r2.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)&&p.distanceTo(camera.position)<2500)rondsDansLEau(p)}});
 
 /* =================== ÉTAPE 7 : LES RÉGLAGES =================== */
 function momentForce(){const ts=SunCalc.getTimes(mqDate(720),LAT,LON),p=mqParts(ts.sunrise);mode='force';when=mqDate(REG.moment==='lever'?p.h*60+p.mi+6:21*60+30);majCiel()}
