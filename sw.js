@@ -1,7 +1,7 @@
 /* Mode hors ligne du planner d'Orianne.
    Le service worker garde une copie de l'appli (pas de tes données : elles sont dans IndexedDB).
    Il ne garde jamais mes-donnees.json ni la météo. */
-const VERSION = 'planner-v5';
+const VERSION = 'planner-v6';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg', 'fond.html', 'ev05.js', 'ciel/etoiles.json'];
 
 self.addEventListener('install', e => {

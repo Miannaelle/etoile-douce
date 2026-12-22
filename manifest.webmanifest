@@ -1,7 +1,7 @@
 {
-  "name": "Mon planner 2027",
-  "short_name": "Planner",
-  "description": "Mon planner personnel : ma journée, mes coachs, mon année.",
+  "name": "Céleste",
+  "short_name": "Céleste",
+  "description": "Céleste, mon espace personnel : ma journée, mes coachs, mon année.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
