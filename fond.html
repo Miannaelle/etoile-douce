@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon fond vivant</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* Le fond vivant du planner : vrai ciel, vraie mer, vrai soleil, la nuit, la météo, ton arbre. Il vit derrière le planner, dans un cadre. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#1c2546;overflow:hidden}
+body{font:300 17px/1.5 Jost,system-ui,sans-serif;color:#f6f0fa}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.6s ease}
+#scene.on{opacity:1}
+.ui{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 28px));z-index:2}
+.top{top:calc(16px + env(safe-area-inset-top))}
+.bottom{bottom:calc(16px + env(safe-area-inset-bottom))}
+.glass{background:linear-gradient(160deg,rgba(40,32,80,.38),rgba(24,20,56,.30));border:1px solid rgba(255,255,255,.22);border-radius:24px;padding:18px 20px;
+ backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 18px 44px -22px rgba(0,0,0,.55);text-shadow:0 1px 8px rgba(10,10,40,.35)}
+.lab{font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;opacity:.85}
+h1{font:400 32px/1.1 'Cormorant Garamond',serif;margin-top:4px}
+h1 em{font-style:italic;color:#f5ddb4}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.pill{font-size:15px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 12px}
+input[type=range]{width:100%;accent-color:#f0d3a3;height:30px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+button{font:400 14px Jost;color:#f6f0fa;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 14px;cursor:pointer}
+button.on{background:#f0d3a3;color:#2a1a3a;border-color:#f0d3a3}
+.src{font-size:12.5px;opacity:.75;margin-top:8px}
+#vitre{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:0;transition:opacity 2s}
+#scene{transition:opacity 1.6s ease,filter 2s}
+#alerte{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.10);border:1px solid rgba(240,211,163,.45)}#alerte[hidden]{display:none}.top:has(#alerte:not([hidden])){z-index:4}
+#alerte a{color:#f5ddb4}
+#scene{touch-action:none}
+.ui{transition:opacity .8s}body.cache .ui{opacity:0;pointer-events:none}
+#etiquette{position:fixed;z-index:4;pointer-events:none;padding:8px 14px;border-radius:14px;font-size:16px;opacity:0;transition:opacity .8s;transform:translate(-50%,-140%);white-space:nowrap}
+#etiquette.on{opacity:1}
+.carte{top:50%;transform:translate(-50%,-50%);z-index:5;max-width:420px;background:linear-gradient(160deg,rgba(44,36,88,.94),rgba(26,22,60,.94))}
+textarea{width:100%;margin-top:8px;font:300 17px Jost;color:#f6f0fa;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:10px 12px;resize:vertical}
+#voirCiel,#ouvrirReglages{font-size:13.5px;padding:7px 12px}
+#reglages{max-height:86vh;overflow:auto;max-width:480px}
+.rt{font:400 22px/1.2 'Cormorant Garamond',serif;margin-top:14px}.rn{font-size:15px;opacity:.85;margin-top:2px}
+#reglages .btns button{font-size:14.5px}
+#meteoBtns button,#payBtns button,#saisonBtns button,#gesteBtns button{font-size:13.5px;padding:7px 12px}.bottom{max-height:min(58vh,540px);overflow:auto}
+body:not(.ciel) .ui{opacity:0!important;pointer-events:none!important}
+body:not(.ciel) #etiquette{opacity:0!important}
+.bottom{display:none!important}
+#revenir,#voirCiel,#ouvrirReglages{font-size:14px;padding:7px 12px}
+#msg{position:fixed;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none;font:italic 22px 'Cormorant Garamond';color:#f6f0fa;transition:opacity 1s}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<canvas id="vitre" aria-hidden="true"></canvas>
+<div id="msg"></div>
+<div id="etiquette" class="glass" aria-live="polite"></div>
+<section class="ui glass carte" id="voeu" hidden aria-label="Faire un vœu">
+ <div class="lab">Une étoile filante</div>
+ <p style="margin-top:6px">Fais un vœu, si tu veux. Il ira dans ton vision board.</p>
+ <textarea id="voeuTxt" rows="2" aria-label="Ton vœu"></textarea>
+ <div class="btns" style="margin-top:8px"><button id="voeuOk" class="on">Garder mon vœu</button><button id="voeuNon">Pas maintenant</button></div>
+</section>
+<section class="ui glass carte" id="reglages" hidden aria-label="Réglages du fond">
+ <div class="lab">Réglages du fond</div>
+ <h2 class="rt">Mode économie</h2>
+ <p class="rn">Le paysage s'arrête de bouger. Utile pour la batterie ou un vieux téléphone.</p>
+ <div class="btns" data-reg="eco"><button data-v="non">Non</button><button data-v="oui">Oui</button></div>
+ <h2 class="rt">Moins d'animations</h2>
+ <p class="rn" id="noteAnim"></p>
+ <div class="btns" data-reg="anim"><button data-v="auto">Automatique</button><button data-v="moins">Oui</button><button data-v="normal">Non</button></div>
+ <h2 class="rt">Choisir ma scène</h2>
+ <div class="btns" data-reg="pay"><button data-v="jour">Un nouveau paysage chaque jour</button><button data-v="mer">La mer</button><button data-v="lac">Montagnes et lac</button><button data-v="aurores">Aurores boréales</button><button data-v="reve">Îles du ciel</button><button data-v="espace">L'espace</button></div>
+ <div class="btns" data-reg="moment" style="margin-top:8px"><button data-v="auto">L'heure réelle</button><button data-v="lever">Toujours le lever du soleil</button><button data-v="nuit">Toujours la nuit étoilée</button></div>
+ <p class="rn" style="margin-top:10px">Tes réglages restent sur cet appareil.</p><p class="src" id="src2"></p>
+ <div class="btns" style="margin-top:8px"><button id="fermerReglages">Fermer</button></div>
+</section>
+<section class="ui glass carte" id="arbreInfo" hidden aria-label="Ton arbre">
+ <div class="lab">Ton arbre</div>
+ <div id="arbreInfoTxt" style="margin-top:6px"></div>
+ <div class="btns" style="margin-top:8px"><button id="arbreFermer">Fermer</button></div>
+</section>
+
+<section class="ui top glass">
+ <div class="lab" id="quand"></div>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h1 id="titre">La mer des <em>tropiques</em></h1><span style="display:flex;gap:6px;flex-wrap:wrap"><button id="ouvrirReglages">Réglages</button><button id="voirCiel">Juste le ciel</button><button id="revenir" class="on">Revenir au planner</button></span></div>
+ <div class="row" id="infos"></div>
+<div id="alerte" role="status" hidden>
+ <div class="lab">Prends soin de toi</div>
+ <p style="margin-top:6px">Le temps est très agité au Robert en ce moment. Reste bien à l'abri, au sec. Pour savoir la couleur de la vigilance, regarde <a href="https://meteofrance.mq/fr/vigilance" target="_blank" rel="noopener">meteofrance.mq</a>.</p>
+</div>
+</section>
+
+<section class="ui bottom glass" aria-label="Essayer d'autres paysages, heures et météos">
+ <div class="lab">Essayer un autre paysage</div>
+ <div class="btns" id="payBtns">
+  <button data-pay="jour" class="on">Celui du jour</button>
+  <button data-pay="mer">La mer</button>
+  <button data-pay="lac">Montagnes et lac</button>
+  <button data-pay="aurores">Aurores boréales</button>
+  <button data-pay="reve">Îles du ciel</button>
+  <button data-pay="espace">L'espace</button>
+ </div>
+ <div class="lab" style="margin-top:12px">Essayer les gestes</div>
+ <p class="src" style="font-size:15px;opacity:.9;margin-top:2px">La nuit, touche le ciel pour le nom d'une étoile, ou glisse ton doigt pour une étoile filante. Touche la mer, ou ton arbre.</p>
+ <div class="btns" id="gesteBtns">
+  <button id="plier">Plier une étoile</button>
+  <button id="ecrire">J'écris dans mon livre</button>
+ </div>
+ <div class="lab" style="margin-top:12px">Ton arbre au fil de 2027</div>
+ <input type="range" id="arbreJ" min="0" max="364" step="1" value="0" aria-label="Jour de 2027">
+ <p class="src" id="arbreTxt" style="font-size:15px;opacity:.9;margin-top:2px">Le 1er janvier : une jeune pousse.</p>
+ <div class="lab" style="margin-top:12px">Essayer une autre heure</div>
+ <input type="range" id="h" min="0" max="1439" step="1" aria-label="Heure">
+ <div class="btns" id="heureBtns">
+  <button id="now" class="on">Maintenant</button>
+  <button data-go="aube">Avant l'aube</button>
+  <button data-go="lever">Lever</button>
+  <button data-go="midi">Journée</button>
+  <button data-go="doree">Heure dorée</button>
+  <button data-go="coucher">Coucher</button>
+  <button data-go="nuit">Nuit</button>
+  <button id="pleine">Pleine lune</button>
+  <button id="cons">Constellations</button>
+ </div>
+ <div class="lab" style="margin-top:12px">Essayer une autre saison</div>
+ <div class="btns" id="saisonBtns">
+  <button data-sa="auj" class="on">Aujourd'hui</button>
+  <button data-sa="2-15">Carême</button>
+  <button data-sa="4-5">Poirier pays</button>
+  <button data-sa="6-20">Flamboyant</button>
+  <button data-sa="9-20">Hivernage</button>
+  <button data-sa="12-15">Décembre</button>
+ </div>
+ <div class="lab" style="margin-top:12px">Essayer une autre météo</div>
+ <div class="btns" id="meteoBtns">
+  <button data-mt="reelle" class="on">Météo réelle</button>
+  <button data-mt="soleil">Soleil</button>
+  <button data-mt="nuages">Nuageux</button>
+  <button data-mt="pluie">Pluie</button>
+  <button data-mt="orage">Orage</button>
+  <button data-mt="arc">Après la pluie</button>
+  <button data-mt="alerte">Alerte</button>
+ </div>
+ <p class="src" id="src">Soleil et lune : SunCalc, calculés pour Le Robert (14,68 N / 60,94 O). Ciel et mer : Three.js.</p>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { Water } from 'three/addons/objects/Water.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const LAT=14.68,LON=-60.94,TZ='America/Martinique',PHI=LAT*Math.PI/180,R=4200;
+const $=s=>document.querySelector(s);
+const P=()=>{try{return parent!==window&&parent.fondPlanner||null}catch(e){return null}}; // le planner, autour
+const tel=matchMedia('(max-width:700px)').matches;
+const douxTel=matchMedia('(prefers-reduced-motion: reduce)').matches; // le téléphone demande moins d'animations
+const REG=Object.assign({eco:false,anim:'auto',pay:'jour',moment:'auto'},(()=>{try{return JSON.parse(localStorage.getItem('fond-reglages'))||{}}catch(e){return{}}})());
+let doux=REG.anim==='auto'?douxTel:REG.anim==='moins',besoinRendu=true;
+
+/* ---- l'heure de Martinique (UTC-4, pas d'heure d'été) ---- */
+const mqParts=d=>{const p=new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);const g=t=>+p.find(x=>x.type===t).value;return{y:g('year'),m:g('month'),d:g('day'),h:g('hour'),mi:g('minute')}};
+let jour=new Date(); // le jour affiché
+const mqDate=(min,base=jour)=>{const n=mqParts(base);return new Date(Date.UTC(n.y,n.m-1,n.d,4,0)+min*60000)};
+const hm=d=>d.toLocaleTimeString('fr-FR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
+let mode='now',when=new Date();
+
+/* ---- rendu ---- */
+const canvas=$('#scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!tel,powerPreference:'high-performance'});
+const PIX=Math.min(devicePixelRatio,tel?1.25:1.75);renderer.setPixelRatio(PIX);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(tel?62:52,1,1,20000);
+camera.position.set(0,16,40);
+const regard=new THREE.Vector3(0,14,-1000); // vers l'est : la mer, l'Atlantique
+
+/* le vrai ciel physique */
+const sky=new Sky();sky.scale.setScalar(10000);scene.add(sky);
+const U=sky.material.uniforms;
+
+/* la vraie mer */
+const water=new Water(new THREE.PlaneGeometry(10000,10000),{
+ textureWidth:tel?256:512,textureHeight:tel?256:512,
+ waterNormals:new THREE.TextureLoader().load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/textures/waternormals.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping}),
+ sunDirection:new THREE.Vector3(),sunColor:0xffffff,waterColor:0x0b4f63,distortionScale:5,fog:false});
+water.rotation.x=-Math.PI/2;scene.add(water);
+
+/* les îlets au loin, dans la brume */
+const lumiere=new THREE.DirectionalLight(0xffffff,1.4);scene.add(lumiere);
+const ciel=new THREE.HemisphereLight(0xbfd8ff,0x24403a,.6);scene.add(ciel);
+function ilet(x,z,sx,sy,sz,seed){
+ const g=new THREE.SphereGeometry(1,48,16,0,Math.PI*2,0,Math.PI/2);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i);const n=Math.sin(vx*7+seed)*Math.cos(vz*5+seed*1.7)*.12+Math.sin(vx*17+seed*3)*.04;p.setY(i,Math.max(0,vy*(1+n)))}
+ g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x3f5f44,roughness:.95,metalness:0}));
+ m.scale.set(sx,sy,sz);m.position.set(x,-.5,z);scene.add(m);return m}
+const ilets=[ilet(-520,-2600,260,46,90,1),ilet(-180,-3100,140,30,60,2.4),ilet(380,-2400,320,58,110,4.1),ilet(900,-3300,200,34,70,5.3),ilet(-1300,-1700,420,80,180,6.6)];
+scene.fog=new THREE.Fog(0x8fb3d6,1800,5200);
+const pmrem=new THREE.PMREMGenerator(renderer);const skyScene=new THREE.Scene();let envRT;
+
+/* ---- outils ---- */
+function dirDepuis(alt,az){ // azimut 0 = sud, positif vers l'ouest (comme SunCalc)
+ const cap=az+Math.PI,nord=Math.cos(cap),est=Math.sin(cap),c=Math.cos(alt);
+ return new THREE.Vector3(-nord*c,Math.sin(alt),-est*c)} // -Z = est, +X = sud
+const mix=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const col=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t);
+const rad=Math.PI/180;
+function tsl(d){const jd=d.getTime()/864e5+2440587.5;return((280.46061837+360.98564736629*(jd-2451545)+LON)%360+360)%360} // temps sidéral local, en degrés
+function versLeCiel(raDeg,decDeg,lst,out,i){ // ascension droite / déclinaison -> direction dans la scène
+ const H=(lst-raDeg)*rad,d=decDeg*rad;
+ const sa=Math.sin(PHI)*Math.sin(d)+Math.cos(PHI)*Math.cos(d)*Math.cos(H),alt=Math.asin(sa);
+ const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(PHI)-Math.tan(d)*Math.cos(PHI));
+ const cap=az+Math.PI,c=Math.cos(alt);
+ out[i]=-Math.cos(cap)*c*R;out[i+1]=sa*R;out[i+2]=-Math.sin(cap)*c*R}
+
+/* ---- le bleu de la nuit (jamais noir) ---- */
+const dome=new THREE.Mesh(new THREE.SphereGeometry(4600,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,
+ uniforms:{uNuit:{value:0}},
+ vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float uNuit;varying vec3 vP;void main(){float h=clamp(vP.y,0.,1.);
+  vec3 top=vec3(.055,.085,.22),mid=vec3(.10,.14,.34),hor=vec3(.20,.22,.44);
+  vec3 c=mix(hor,mid,smoothstep(0.,.18,h));c=mix(c,top,smoothstep(.18,.9,h));
+  gl_FragColor=vec4(c,uNuit*.93);}`}));
+dome.renderOrder=1;scene.add(dome);
+
+/* ---- points lumineux (étoiles et voie lactée) ---- */
+function pointsMat(scintille){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ uniforms:{uNuit:{value:0},uT:{value:0},uPix:{value:PIX},uScint:{value:scintille&&!doux?1:0},uSpace:{value:0}},
+ vertexShader:`attribute float aS;attribute float aA;attribute vec3 aC;uniform float uT,uPix,uScint,uSpace;varying vec3 vC;varying float vA;
+  void main(){vec3 n=normalize(position);float ext=max(smoothstep(-.01,.12,n.y),uSpace); // absorption près de l'horizon (pas dans l'espace)
+   float tw=1.-uScint*.28*(.5+.5*sin(uT*(1.3+fract(position.x*.0137)*3.1)+position.z*.01))*(1.-n.y*.6);
+   vC=aC;vA=aA*ext*tw;gl_PointSize=aS*uPix;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float uNuit;varying vec3 vC;varying float vA;
+  void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float a=exp(-d*d*5.)+exp(-d*d*1.4)*.25;
+   gl_FragColor=vec4(vC*a*vA*uNuit,1.);}`})}
+function couleurBV(bv){const P=[[-.3,[.62,.72,1]],[0,[.84,.89,1]],[.6,[1,.96,.88]],[1,[1,.86,.68]],[1.6,[1,.73,.52]]];
+ for(let i=1;i<P.length;i++)if(bv<=P[i][0]||i===P.length-1){const t=clamp((bv-P[i-1][0])/(P[i][0]-P[i-1][0]),0,1);return P[i-1][1].map((v,k)=>mix(v,P[i][1][k],t))}}
+
+let etoiles=null,voie=null,voieGlow=null,lignes=null,DATA=null,radec={et:null,vl:null,vg:null};
+const nuages=[];
+function nuagePoints(n,ra,dec,sz,al,cl,scint){
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+ g.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(sz),1));g.setAttribute('aA',new THREE.BufferAttribute(new Float32Array(al),1));
+ g.setAttribute('aC',new THREE.BufferAttribute(new Float32Array(cl),3));
+ const p=new THREE.Points(g,pointsMat(scint));p.frustumCulled=false;scene.add(p);nuages.push(p);return p}
+
+/* la voie lactée : des milliers d'étoiles très fines le long du plan de la galaxie */
+const MG=[[-.0548755604,.4941094279,-.8676661490],[-.8734370902,-.4448296300,-.1980763734],[-.4838350155,.7469822445,.4559837762]]; // galactique -> équatorial (J2000)
+function galVersRaDec(l,b){const x=Math.cos(b)*Math.cos(l),y=Math.cos(b)*Math.sin(l),z=Math.sin(b);
+ const e=[MG[0][0]*x+MG[0][1]*y+MG[0][2]*z,MG[1][0]*x+MG[1][1]*y+MG[1][2]*z,MG[2][0]*x+MG[2][1]*y+MG[2][2]*z];
+ return[((Math.atan2(e[1],e[0])/rad)+360)%360,Math.asin(e[2])/rad]}
+let graine=7;const alea=()=>(graine=(graine*16807)%2147483647)/2147483647;
+const gauss=()=>Math.sqrt(-2*Math.log(alea()+1e-9))*Math.cos(2*Math.PI*alea());
+function voieLactee(n,glow){const rd=[],sz=[],al=[],cl=[];let k=0;
+ while(k<n){const l=alea()*360,dl=Math.min(l,360-l),w=.35+1.65*Math.exp(-((dl/45)**2));if(alea()*2>w)continue;
+  const sig=(glow?5:3.2)+7*Math.exp(-((dl/28)**2)),b=gauss()*sig;
+  let a=glow?.018+.026*Math.exp(-((dl/40)**2)):(.10+.22*alea())*(.6+.8*Math.exp(-((dl/50)**2)));
+  if(Math.abs(b-1.2*Math.sin(l*rad*2))<1.3&&dl<70)a*=.25; // la bande sombre de poussière (Grand Rift)
+  const[ra,de]=galVersRaDec(l*rad,b*rad);rd.push(ra,de);
+  sz.push(glow?(tel?60:90)+alea()*70:1.1+alea()*1.6);al.push(a);
+  const t=alea(),c=glow?(dl<40?[1,.9,.78]:[.74,.8,1]):(t<.5?[.85,.88,1]:[1,.95,.86]);cl.push(...c);k++}
+ return{rd,sz,al,cl}}
+
+async function chargerEtoiles(){
+ DATA=await (await fetch('ciel/etoiles.json')).json();
+ const S=DATA.etoiles,n=S.length,rd=[],sz=[],al=[],cl=[];
+ for(const s of S){rd.push(s[0],s[1]);const m=s[2];
+  sz.push(clamp((6.6-m)*(tel?1.35:1.6),1.2,tel?11:13));al.push(clamp(Math.pow(2.512,(4.2-m)*.55),.12,1.6));cl.push(...couleurBV(s[3]))}
+ etoiles=nuagePoints(n,0,0,sz,al,cl,true);radec.et=rd;etoiles.renderOrder=4;
+ const V=voieLactee(tel?9000:26000,false);voie=nuagePoints(V.al.length,0,0,V.sz,V.al,V.cl,false);radec.vl=V.rd;voie.renderOrder=3;
+ const G=voieLactee(tel?3000:7000,true);voieGlow=nuagePoints(G.al.length,0,0,G.sz,G.al,G.cl,false);radec.vg=G.rd;voieGlow.renderOrder=2;
+ // constellations (lignes fines dorées, cachées au départ)
+ let segs=0;DATA.constellations.forEach(c=>c.l.forEach(s=>segs+=s.length-1));
+ const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(segs*6),3));
+ lignes=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xe8cf9e,transparent:true,opacity:0,depthWrite:false}));lignes.frustumCulled=false;lignes.renderOrder=5;scene.add(lignes);
+ $('#src').textContent=$('#src2').textContent='Soleil et lune : SunCalc, calculés pour Le Robert (14,68 N / 60,94 O). '+DATA.source+' Ciel et mer : Three.js.';
+ majCiel();
+}
+function placer(p,rd,lst){if(!p)return;const a=p.geometry.attributes.position.array;for(let i=0,j=0;i<rd.length;i+=2,j+=3)versLeCiel(rd[i],rd[i+1],lst,a,j);p.geometry.attributes.position.needsUpdate=true}
+function placerCiel(){if(!DATA)return;const lst=tsl(when);placer(etoiles,radec.et,lst);placer(voie,radec.vl,lst);placer(voieGlow,radec.vg,lst);
+ const a=lignes.geometry.attributes.position.array;let j=0;
+ DATA.constellations.forEach(c=>c.l.forEach(s=>{for(let i=0;i<s.length-1;i++){versLeCiel(s[i][0],s[i][1],lst,a,j);versLeCiel(s[i+1][0],s[i+1][1],lst,a,j+3);j+=6}}));
+ lignes.geometry.attributes.position.needsUpdate=true}
+
+/* ---- la lune, à sa vraie phase ---- */
+const luneMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+ uniforms:{uL:{value:new THREE.Vector3(0,0,1)},uVis:{value:0}},
+ vertexShader:`varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 uL;uniform float uVis;varying vec2 vU;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float bruit(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+  void main(){float r=length(vU);if(r>1.)discard;vec3 n=vec3(vU,sqrt(1.-r*r));
+   float mers=bruit(vU*2.3+3.)*.55+bruit(vU*5.1)*.3+bruit(vU*11.)*.15;float alb=mix(1.,.62,smoothstep(.45,.75,mers));
+   float lit=smoothstep(-.04,.06,dot(n,normalize(uL)));float limbe=.75+.25*n.z;
+   vec3 c=vec3(1.,.97,.9)*alb*limbe*lit+vec3(.10,.12,.2)*(1.-lit)*.6; // lumière cendrée
+   float bord=1.-smoothstep(.96,1.,r);gl_FragColor=vec4(c,bord*uVis);}`});
+const lune=new THREE.Mesh(new THREE.PlaneGeometry(1,1),luneMat);lune.renderOrder=6;scene.add(lune);
+const halo=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ uniforms:{uA:{value:0}},vertexShader:`varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float uA;varying vec2 vU;void main(){float r=length(vU);float a=exp(-r*r*9.)*.55+exp(-r*r*2.2)*.18;gl_FragColor=vec4(vec3(.75,.8,1.)*a*uA,1.);}`}));
+halo.renderOrder=5;scene.add(halo);
+const luneDir=new THREE.Vector3();let luneInfo=null;
+function nomPhase(p){return p<.03||p>.97?'nouvelle lune':p<.22?'premier croissant':p<.28?'premier quartier':p<.47?'lune gibbeuse':p<.53?'pleine lune':p<.72?'lune gibbeuse':p<.78?'dernier quartier':'dernier croissant'}
+function majLune(nuit){
+ const mp=SunCalc.getMoonPosition(when,LAT,LON),mi=SunCalc.getMoonIllumination(when);luneInfo={alt:mp.altitude,fr:mi.fraction,ph:mi.phase};
+ luneDir.copy(dirDepuis(mp.altitude,mp.azimuth));
+ const D=4000;lune.position.copy(luneDir).multiplyScalar(D).add(camera.position);lune.lookAt(camera.position);
+ const taille=D*Math.tan(1.25*rad);lune.scale.setScalar(taille);halo.position.copy(lune.position);halo.lookAt(camera.position);halo.scale.setScalar(taille*7);
+ const z=mi.angle-mp.parallacticAngle,k=2*Math.PI*mi.phase,s=Math.abs(Math.sin(k)); // côté éclairé, vu depuis Le Robert
+ luneMat.uniforms.uL.value.set(-Math.sin(z)*s,Math.cos(z)*s,-Math.cos(k));
+ const haut=sm(-.02,.05,mp.altitude);luneMat.uniforms.uVis.value=haut*mix(.35,1,nuit);
+ halo.material.uniforms.uA.value=haut*nuit*(.2+mi.fraction*.8);
+ return haut*mi.fraction}
+
+/* =================== ÉTAPE 3 : LA VRAIE MÉTÉO =================== */
+const M={couv:.2,pluie:0,orage:false,arc:false,alerte:false,vent:15,dir:90,label:'',temp:null,src:''}; // ce qu'on montre
+let meteoMode='reelle',meteoReelle=null;
+const CODES={0:'Ciel dégagé',1:'Plutôt dégagé',2:'Quelques nuages',3:'Couvert',45:'Brume',48:'Brume',51:'Bruine',53:'Bruine',55:'Bruine',56:'Bruine',57:'Bruine',61:'Petite pluie',63:'Pluie',65:'Forte pluie',66:'Pluie',67:'Forte pluie',80:'Averses',81:'Averses',82:'Fortes averses',95:'Orage',96:'Orage',99:'Orage violent'};
+function depuisOpenMeteo(r){const c=r.current,code=c.weather_code,h=(r.hourly&&r.hourly.precipitation)||[];
+ const avant=h.slice(0,-1).some(v=>v>.05),pl=code>=51?(code>=65||code===82?1:code>=61||code>=80?.65:.35):0;
+ return{couv:clamp(c.cloud_cover/100,0,1),pluie:pl,orage:code>=95,arc:pl===0&&avant,
+  alerte:code===82||code>=96||c.wind_gusts_10m>=80||c.precipitation>=10,
+  vent:c.wind_speed_10m,dir:c.wind_direction_10m,label:CODES[code]||'',temp:c.temperature_2m,src:'Open-Meteo'}}
+async function lireMeteo(){
+ try{const r=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=14.68&longitude=-60.94&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=precipitation&past_hours=3&forecast_hours=1&timezone=America%2FMartinique')).json();
+  meteoReelle=depuisOpenMeteo(r);meteoReelle.le=Date.now();try{localStorage.setItem('fond-essai-meteo',JSON.stringify(meteoReelle))}catch(e){}}
+ catch(e){try{meteoReelle=JSON.parse(localStorage.getItem('fond-essai-meteo'))}catch(e2){}} // sans internet : la dernière météo connue
+ if(meteoMode==='reelle')appliquerMeteo()}
+const ESSAIS={soleil:{couv:.12,pluie:0,orage:false,arc:false,alerte:false,vent:14,dir:90,label:'Soleil'},
+ nuages:{couv:.72,pluie:0,orage:false,arc:false,alerte:false,vent:22,dir:80,label:'Nuageux'},
+ pluie:{couv:.95,pluie:.75,orage:false,arc:false,alerte:false,vent:28,dir:95,label:'Pluie'},
+ orage:{couv:1,pluie:.9,orage:true,arc:false,alerte:false,vent:35,dir:100,label:'Orage au loin'},
+ arc:{couv:.4,pluie:0,orage:false,arc:true,alerte:false,vent:18,dir:90,label:'Après la pluie'},
+ alerte:{couv:1,pluie:1,orage:true,arc:false,alerte:true,vent:60,dir:100,label:'Temps très agité'}};
+function appliquerMeteo(){Object.assign(M,meteoMode==='reelle'?(meteoReelle||ESSAIS.soleil):ESSAIS[meteoMode]);
+ if(PAYS[paysage].espace)Object.assign(M,{pluie:0,couv:0,orage:false,arc:false}); // pas de pluie dans l'espace (le message doux reste)
+ if(meteoMode==='arc'){mode='essai';when=mqDate(16*60);} // un arc-en-ciel se voit l'après-midi, soleil dans le dos
+ $('#alerte').hidden=!M.alerte;majCiel()}
+document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{meteoMode=b.dataset.mt;document.querySelectorAll('[data-mt]').forEach(x=>x.classList.toggle('on',x===b));appliquerMeteo()});
+
+/* --- les nuages : une vraie couche en volume, éclairée par le soleil, poussée par le vent --- */
+const nuageMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ uniforms:{uT:{value:0},uCouv:{value:.2},uSun:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color(1,1,1)},uAmb:{value:new THREE.Color(.6,.7,.85)},
+  uSombre:{value:0},uFlash:{value:0},uFlashP:{value:new THREE.Vector2()},uVent:{value:new THREE.Vector2(0,1)},uCam:{value:new THREE.Vector3()},uBrume:{value:new THREE.Color()}},
+ vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform float uT,uCouv,uSombre,uFlash;uniform vec3 uSun,uSunCol,uAmb,uCam,uBrume;uniform vec2 uFlashP,uVent;varying vec3 vW;
+  float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;mat2 r=mat2(.8,-.6,.6,.8);for(int i=0;i<6;i++){v+=a*n(p);p=r*p*2.03+.7;a*=.5;}return v;}
+  float dens(vec2 p){vec2 q=p*.00042+uVent*uT*.0016;vec2 w=vec2(fbm(q*.6+3.1),fbm(q*.6-1.7));float f=fbm(q+w*.9);
+   float c=1.-uCouv;return smoothstep(c-.08,c+.32,f+uCouv*.12);}
+  void main(){float d=dens(vW.xz);if(d<.01)discard;
+   vec2 vers=normalize(uSun.xz+1e-4)*380.;float d2=dens(vW.xz+vers),d3=dens(vW.xz+vers*2.2); // ombre propre : regarde vers le soleil
+   float lum=exp(-(d2*1.3+d3*.8)*mix(1.,2.4,uSombre));float bord=pow(1.-d,3.)*.6; // les bords fins s'illuminent
+   vec3 c=mix(uAmb*(.55-.3*uSombre),uSunCol*1.15,clamp(lum*(.4+.6*max(uSun.y,0.))+bord*max(uSun.y+.1,0.),0.,1.));
+   float fl=uFlash*exp(-length(vW.xz-uFlashP)*.00035);c+=vec3(.85,.88,1.)*fl*1.6*(1.-d*.3);
+   float dist=length(vW.xz-uCam.xz);float loin=smoothstep(2500.,16000.,dist);c=mix(c,uBrume,loin*.85);
+   gl_FragColor=vec4(c,clamp(d*1.25,0.,1.)*(1.-smoothstep(16000.,19500.,dist))*(.85+.15*uSombre));}`});
+const couche=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000),nuageMat);couche.rotation.x=-Math.PI/2;couche.position.y=850;couche.renderOrder=8;scene.add(couche);
+
+/* --- la pluie : fines gouttes qui tombent devant la mer --- */
+const NP=tel?500:1400,pg=new THREE.BufferGeometry(),pp=new Float32Array(NP*6);
+for(let i=0;i<NP;i++){const x=(alea()-.5)*420,y=alea()*160,z=-30-alea()*420;pp.set([x,y,z,x,y-6,z],i*6)}
+pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+const gouttes=new THREE.LineSegments(pg,new THREE.LineBasicMaterial({color:0xcfd8ea,transparent:true,opacity:0,depthWrite:false}));gouttes.frustumCulled=false;gouttes.renderOrder=9;scene.add(gouttes);
+
+/* --- l'arc-en-ciel, à 42° du point opposé au soleil, comme en vrai --- */
+const arcMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,
+ uniforms:{uAnti:{value:new THREE.Vector3(0,-1,0)},uA:{value:0}},
+ vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 uAnti;uniform float uA;varying vec3 vP;
+  vec3 spec(float t){return clamp(vec3(abs(t*6.-3.)-1.,2.-abs(t*6.-2.),2.-abs(t*6.-4.)),0.,1.);}
+  void main(){float a=degrees(acos(clamp(dot(normalize(vP),uAnti),-1.,1.)));
+   float t1=(a-40.4)/2.2,t2=(a-50.2)/3.2;float b1=step(0.,t1)*step(t1,1.)*sin(t1*3.1416),b2=step(0.,t2)*step(t2,1.)*sin(t2*3.1416)*.16;
+   vec3 c=spec(1.-t1)*b1*.9+spec(t2)*b2*.9;float sol=smoothstep(0.,.05,vP.y);gl_FragColor=vec4(c*uA*sol*.3,1.);}`});
+const arc=new THREE.Mesh(new THREE.SphereGeometry(4300,64,32),arcMat);arc.renderOrder=7;arc.position.copy(camera.position);scene.add(arc);
+
+/* --- les gouttes sur la vitre --- */
+const vit=$('#vitre'),vx=vit.getContext('2d');let VG=[];
+function tailleVitre(){vit.width=innerWidth;vit.height=innerHeight}
+function nouvelleGoutte(gros){return{x:Math.random()*vit.width,y:Math.random()*vit.height*(gros?.6:1),r:gros?4+Math.random()*7:1+Math.random()*2.6,v:gros?0:0,att:gros?Math.random()*240:1e9,tr:[]}}
+function dessinerVitre(dt){
+ const p=M.pluie*(M.alerte?.5:1);if(p<=.01){vit.style.opacity=0;return}
+ vit.style.opacity=Math.min(1,p*1.2);const cible=Math.round((tel?70:160)*p);
+ while(VG.length<cible)VG.push(nouvelleGoutte(Math.random()<.18));if(VG.length>cible)VG.length=cible;
+ vx.clearRect(0,0,vit.width,vit.height);
+ for(const g of VG){
+  if(g.r>3.5){g.att-=dt*60;if(g.att<0){g.v=Math.min(g.v+dt*(M.alerte?40:120),M.alerte?60:220);g.y+=g.v*dt;g.x+=Math.sin(g.y*.05)*.3;g.tr.push([g.x,g.y]);if(g.tr.length>40)g.tr.shift()}
+   if(g.y>vit.height+20)Object.assign(g,nouvelleGoutte(true),{y:-10})}
+  if(g.tr.length>2){vx.strokeStyle='rgba(210,225,255,.10)';vx.lineWidth=g.r*.7;vx.beginPath();vx.moveTo(g.tr[0][0],g.tr[0][1]);g.tr.forEach(q=>vx.lineTo(q[0],q[1]));vx.stroke()}
+  const gr=vx.createRadialGradient(g.x-g.r*.3,g.y-g.r*.35,g.r*.1,g.x,g.y,g.r);
+  gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.45,'rgba(200,215,240,.12)');gr.addColorStop(.85,'rgba(40,50,80,.22)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  vx.fillStyle=gr;vx.beginPath();vx.ellipse(g.x,g.y,g.r*.9,g.r,0,0,Math.PI*2);vx.fill()}}
+
+/* --- les éclairs au loin --- */
+let flash=0,prochainEclair=4;
+function eclairs(dt){if(!M.orage||M.alerte||doux){flash=0;return}
+ prochainEclair-=dt;if(prochainEclair<0){flash=1;nuageMat.uniforms.uFlashP.value.set((Math.random()-.5)*5000,-2500-Math.random()*4000);prochainEclair=6+Math.random()*10;
+  if(Math.random()<.6)setTimeout(()=>{flash=.8},120+Math.random()*120)}
+ flash=Math.max(0,flash-dt*3.2)}
+
+/* =================== LES PAYSAGES DU MONDE (et d'ailleurs) =================== */
+// bruit en JavaScript, pour sculpter montagnes et îles
+function h2(x,y,s){let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(s|0,982451653);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function vn(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=h2(xi,yi,s),b=h2(xi+1,yi,s),c=h2(xi,yi+1,s),d=h2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function crete(x,y,s){let v=0,a=.5,f=1,w=1;for(let i=0;i<7;i++){let n=1-Math.abs(vn(x*f,y*f,s+i*31)*2-1);n*=n*w;w=clamp(n*1.8,0,1);v+=n*a;f*=2.03;a*=.5}return v}
+const GLSL_BRUIT=`float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+ float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y);}
+ float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*nn(p);p=p*2.03+.7;a*=.5;}return v;}`;
+const C=(h)=>new THREE.Color(h);
+
+/* les montagnes : une chaîne sculptée par le bruit, neige sur les sommets, forêt en bas */
+function montagnes({graine,haut,neige,z0,larg=12000,prof=3400,palette}){
+ const sx=tel?150:300,sz=Math.round(sx*prof/larg*2.4);
+ const g=new THREE.PlaneGeometry(larg,prof,sx,sz);g.rotateX(-Math.PI/2);
+ const p=g.attributes.position,foret=[];
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),t=(prof/2-z)/prof;
+  const masque=sm(.02,.3,t)*(.5+.5*vn(x*.00035,3,graine))*(.65+.5*t);
+  const h=-30+masque*(crete(x*.0005,(z+z0)*.0005,graine)*haut+60);p.setY(i,h)}
+ g.computeVertexNormals();const nr=g.attributes.normal,cl=new Float32Array(p.count*3);
+ const cF=C(palette.foret),cR=C(palette.roche),cR2=C(palette.roche2),cN=C(palette.neige),c=new THREE.Color();
+ for(let i=0;i<p.count;i++){const h=p.getY(i),ny=nr.getY(i),x=p.getX(i),z=p.getZ(i);
+  const ln=neige+(vn(x*.004,z*.004,graine+9)-.5)*160;
+  c.copy(cR).lerp(cR2,vn(x*.01,z*.01,graine+4));
+  c.lerp(cF,sm(.62,.85,ny)*(1-sm(haut*.18,haut*.34,h)));
+  c.lerp(cN,sm(ln-40,ln+60,h)*sm(.42,.7,ny));
+  cl.set([c.r,c.g,c.b],i*3);
+  if(h>8&&h<haut*.2&&ny>.78&&h2(i,7,graine)<.5)foret.push(new THREE.Vector3(x,h,z+z0))}
+ g.setAttribute('color',new THREE.BufferAttribute(cl,3));
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0}));m.position.z=z0;
+ return{m,foret}}
+
+/* un sapin : tronc et étages d'aiguilles (taille 1, mis à l'échelle ensuite) */
+function geoSapin(){const parts=[];const teinte=(g,hex)=>{const c=C(hex),a=new Float32Array(g.attributes.position.count*3);for(let i=0;i<a.length;i+=3)a.set([c.r,c.g,c.b],i);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
+ parts.push(teinte(new THREE.CylinderGeometry(.025,.04,.3,6).translate(0,.15,0),0x4a3528));
+ [[.24,.42,.36],[.19,.36,.56],[.14,.3,.74],[.08,.22,.9]].forEach(([r,h,y],k)=>{const g=new THREE.ConeGeometry(r,h,8,1).translate(0,y,0);
+  const p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i));const f=1+.12*Math.sin(a*5+k*2);p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}
+  g.computeVertexNormals();parts.push(teinte(g,0xffffff))});
+ return mergeGeometries(parts.map(g=>g.toNonIndexed()))}
+const SAPIN=geoSapin();
+function foretDe(points,n,tmin,tmax,teintes,graineF){const k=Math.min(n,points.length);if(!k)return null;
+ const im=new THREE.InstancedMesh(SAPIN,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}),k);
+ const o=new THREE.Object3D(),c=new THREE.Color();
+ for(let i=0;i<k;i++){const q=points[Math.floor(h2(i,3,graineF)*points.length)];const s=mix(tmin,tmax,h2(i,5,graineF));
+  o.position.copy(q);o.position.y-=2;o.rotation.y=h2(i,8,graineF)*6.28;o.scale.set(s*.8,s,s*.8);o.updateMatrix();im.setMatrixAt(i,o.matrix);
+  im.setColorAt(i,c.copy(C(teintes[0])).lerp(C(teintes[1]),h2(i,9,graineF)))}
+ im.instanceColor.needsUpdate=true;return im}
+
+/* les aurores boréales : de grands rideaux de lumière qui ondulent */
+const aurMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+ uniforms:{uT:{value:0},uA:{value:0}},
+ vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float uT,uA;varying vec2 vU;${GLSL_BRUIT}
+  void main(){float x=vU.x;float bas=.06*nn(vec2(x*14.+uT*.05,uT*.03));float y=clamp((vU.y-bas)/(1.-bas),0.,1.);
+   float plis=smoothstep(.25,.85,fb(vec2(x*5.+uT*.025,uT*.015)));
+   float rais=pow(nn(vec2(x*190.+uT*.35,uT*.12)),2.2)*.65+nn(vec2(x*42.-uT*.07,1.))*.35;
+   float forme=smoothstep(0.,.05,y)*pow(1.-y,1.5)*step(0.,vU.y-bas);
+   vec3 c=mix(vec3(.18,1.,.5),vec3(.55,.28,1.),smoothstep(.22,.8,y));c=mix(vec3(1.,.35,.65),c,smoothstep(0.,.05,y)); // liseré rose en bas
+   gl_FragColor=vec4(c*plis*(.35+.65*rais)*forme*uA*.85,1.);}`});
+function rideau(zc,amp,f,ph,yb,yt,larg){const g=new THREE.PlaneGeometry(1,1,tel?120:260,1),p=g.attributes.position,uv=g.attributes.uv;
+ for(let i=0;i<p.count;i++){const u=uv.getX(i),v=uv.getY(i);p.setXYZ(i,(u-.5)*larg,mix(yb,yt,v)+Math.sin(u*9+ph)*60,zc+Math.sin(u*Math.PI*2*f+ph)*amp)}
+ const m=new THREE.Mesh(g,aurMat);m.frustumCulled=false;m.renderOrder=6;return m}
+
+/* les îles du ciel : des îles qui flottent au-dessus d'une mer de nuages, avec leurs cascades */
+const cascadeMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ uniforms:{uT:{value:0},uLum:{value:1}},
+ vertexShader:`varying vec2 vU;varying float vD;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vD=length(w.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform float uT,uLum;varying vec2 vU;varying float vD;${GLSL_BRUIT}
+  void main(){float x=vU.x,y=vU.y;float bord=smoothstep(0.,.3,x)*smoothstep(1.,.7,x);
+   float s=nn(vec2(x*9.,y*7.+uT*2.2))*.6+nn(vec2(x*25.,y*16.+uT*3.6))*.4;
+   float a=bord*(.3+.7*s)*smoothstep(0.,.35,y)*smoothstep(1.,.985,y)*(1.-smoothstep(2500.,8000.,vD)*.6);
+   gl_FragColor=vec4(mix(vec3(.78,.86,.95),vec3(1.),s)*uLum,a*.85);}`});
+function ile(x,y,z,r,graineI,grp,pins){
+ const H=r*1.5,cg=new THREE.ConeGeometry(r,H,40,14,true);cg.rotateX(Math.PI);
+ const forme=a=>1+.22*(vn(Math.cos(a)*2+5,Math.sin(a)*2+5,graineI)-.5)*2;
+ const p=cg.attributes.position,cl=new Float32Array(p.count*3),c=new THREE.Color();
+ for(let i=0;i<p.count;i++){const px=p.getX(i),py=p.getY(i),pz=p.getZ(i),a=Math.atan2(pz,px),t=(H/2-py)/H;
+  const k=forme(a)*(1+.18*(vn(a*4,t*6,graineI+2)-.5))*(1-.25*t*vn(a*7,t*3,graineI+3));p.setXYZ(i,px*k,py-t*t*vn(a*5,0,graineI+5)*r*.4,pz*k);
+  c.copy(C(0x6a5544)).lerp(C(0x857868),sm(.05,.4,t)).lerp(C(0x4b4350),sm(.5,1,t));if(t<.12)c.lerp(C(0x4d6b3a),(1-t/.12)*.7);cl.set([c.r,c.g,c.b],i*3)}
+ cg.setAttribute('color',new THREE.BufferAttribute(cl,3));cg.computeVertexNormals();
+ const roche=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide}));
+ const tg=new THREE.SphereGeometry(r*1.02,40,8,0,Math.PI*2,0,Math.PI/2);const q=tg.attributes.position,tc=new Float32Array(q.count*3);
+ for(let i=0;i<q.count;i++){const px=q.getX(i),pz=q.getZ(i),a=Math.atan2(pz,px),k=forme(a);q.setXYZ(i,px*k,q.getY(i)*.14+vn(px*.05,pz*.05,graineI)*r*.04,pz*k);
+  c.copy(C(0x4e7a3c)).lerp(C(0x6f8f45),vn(px*.03,pz*.03,graineI+1));tc.set([c.r,c.g,c.b],i*3)}
+ tg.setAttribute('color',new THREE.BufferAttribute(tc,3));tg.computeVertexNormals();
+ const herbe=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}));herbe.position.y=H/2;
+ const g=new THREE.Group();g.add(roche,herbe);g.position.set(x,y,z);grp.add(g);
+ // des arbres sur le dessus
+ const n=Math.round(r/9);for(let i=0;i<n;i++){const a=h2(i,1,graineI)*6.28,d=Math.sqrt(h2(i,2,graineI))*r*.8;
+  pins.push(new THREE.Vector3(x+Math.cos(a)*d*forme(a),y+H/2+r*.14*Math.sqrt(1-(d/r)**2)-1,z+Math.sin(a)*d*forme(a)))}
+ // une ou deux cascades, du côté qui nous regarde
+ const vers=Math.atan2(camera.position.z-z,camera.position.x-x);
+ for(let k=0;k<(r>150?2:1);k++){const a=vers+(k?.7:-.25)+(h2(k,4,graineI)-.5)*.4,L=y+H/2+20;
+  const cm=new THREE.Mesh(new THREE.PlaneGeometry(r*.13,L),cascadeMat);cm.position.set(x+Math.cos(a)*r*forme(a)*1.01,y+H/2-L/2+2,z+Math.sin(a)*r*forme(a)*1.01);
+  cm.lookAt(camera.position.x,cm.position.y,camera.position.z);cm.renderOrder=7;grp.add(cm)}}
+
+/* la mer de nuages, vue d'en haut : bosses douces éclairées par le soleil */
+const merNuagesMat=new THREE.ShaderMaterial({
+ uniforms:{uT:{value:0},uCouv:{value:.9},uSombre:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color(1,1,1)},uAmb:{value:new THREE.Color(.6,.7,.85)},uVent:{value:new THREE.Vector2(0,1)},uCam:{value:new THREE.Vector3()},uBrume:{value:new THREE.Color()}},
+ vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform float uT,uSombre;uniform vec3 uSun,uSunCol,uAmb,uCam,uBrume;uniform vec2 uVent;varying vec3 vW;${GLSL_BRUIT}
+  float hauteur(vec2 p){vec2 q=p*.0011+uVent*uT*.002;return fb(q+fb(q*.5+3.)*.8);}
+  void main(){vec2 p=vW.xz;float e=6.;float h=hauteur(p),hx=hauteur(p+vec2(e,0)),hz=hauteur(p+vec2(0,e));
+   vec3 n=normalize(vec3((h-hx)*180.,1.,(h-hz)*180.));float dif=max(dot(n,normalize(uSun)),0.)*.75+.25;
+   float creux=smoothstep(.25,.7,h);
+   vec3 c=mix(uAmb*.85,uSunCol*1.05,dif*mix(.55,1.,creux))*(1.-uSombre*.35);
+   float bord=pow(1.-creux,2.)*max(normalize(uSun).y+.15,0.);c+=uSunCol*bord*.15;
+   float dist=length(p-uCam.xz);c=mix(c,uBrume,smoothstep(1500.,14000.,dist)*.9);
+   gl_FragColor=vec4(c,1.);}`});
+
+/* l'espace : nébuleuses, une galaxie spirale, une planète à anneaux, une étoile lointaine */
+const GLSL_3D=`float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}
+ float f3(vec3 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*n3(p);p=p*2.02+vec3(1.7,9.2,3.1);a*=.5;}return v;}`;
+const nebMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{uDecal:{value:0}},
+ vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float uDecal;varying vec3 vP;${GLSL_3D}
+  void main(){vec3 d=normalize(vP);vec3 q=d*2.3;vec3 w=vec3(f3(q+1.),f3(q+5.2),f3(q-3.1));
+   float n=f3(q*1.3+w*1.7),n2=f3(d*3.6+w*2.1-7.),pous=smoothstep(.5,.78,f3(d*6.+w*3.));
+   float zone=.3+.7*smoothstep(-.3,.85,dot(d,normalize(vec3(.35,.3,-1.))));
+   vec3 base=vec3(.03,.045,.11)+vec3(.02,.03,.07)*(1.-abs(d.y));
+   vec3 rose=mix(vec3(.62,.18,.52),vec3(.42,.2,.7),uDecal),bleu=mix(vec3(.12,.45,.62),vec3(.2,.6,.55),uDecal);
+   vec3 c=base+(rose*pow(smoothstep(.38,.85,n),2.)*.95+bleu*pow(smoothstep(.42,.9,n2),2.)*.85+vec3(1.,.62,.4)*pow(smoothstep(.62,.95,n*n2*1.65),3.)*.6)*zone;
+   c*=1.-pous*.5*zone;gl_FragColor=vec4(c,1.);}`});
+const planeteMat=new THREE.ShaderMaterial({uniforms:{uL:{value:new THREE.Vector3(1,.3,.5).normalize()}},
+ vertexShader:`varying vec3 vO,vN,vW;void main(){vO=normal;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec3 uL;varying vec3 vO,vN,vW;${GLSL_BRUIT}
+  void main(){float la=vO.y;float tur=fb(vec2(atan(vO.z,vO.x)*2.,la*9.))*1.4;
+   float b=sin(la*24.+tur*2.2)*.5+.5,b2=sin(la*61.+tur*3.)*.5+.5;
+   vec3 c=mix(vec3(.58,.5,.74),vec3(.94,.84,.86),b);c=mix(c,vec3(.86,.6,.52),b2*.35);
+   c=mix(c,vec3(.98,.9,.8),smoothstep(.72,.95,fb(vec2(atan(vO.z,vO.x)*3.+1.,la*14.)))*.5);
+   vec3 v=normalize(cameraPosition-vW);float dif=max(dot(vN,uL),0.),rim=pow(1.-max(dot(vN,v),0.),3.);
+   gl_FragColor=vec4(c*(dif*1.05+.025)+vec3(.55,.62,1.)*rim*(.15+dif)*.7,1.);}`});
+const anneauMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uL:planeteMat.uniforms.uL},
+ vertexShader:`varying float vR;varying vec3 vN;void main(){vR=length(position.xy);vN=normalize(mat3(modelMatrix)*vec3(0,0,1));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 uL;varying float vR;varying vec3 vN;${GLSL_BRUIT}
+  void main(){float t=(vR-1.35)/(2.35-1.35);float b=nn(vec2(t*60.,.5))*.6+nn(vec2(t*190.,2.))*.4;
+   float a=smoothstep(0.,.04,t)*smoothstep(1.,.92,t)*(.25+.6*b)*(1.-smoothstep(.6,.63,t)*smoothstep(.68,.65,t)*.85);
+   float l=.35+.65*abs(dot(vN,uL));gl_FragColor=vec4(mix(vec3(.95,.88,.82),vec3(1.,.97,.9),b)*l*1.15,a*.85);}`});
+function galaxieSpirale(n){const pos=new Float32Array(n*3),sz=[],al=[],cl=[];
+ for(let i=0;i<n;i++){let x,y,z;const coeur=i<n*.25;
+  if(coeur){const r=Math.abs(gauss())*.13;const a=alea()*6.28;x=Math.cos(a)*r;z=Math.sin(a)*r*.9;y=gauss()*.05*(1-r*3);cl.push(1,.86,.68)}
+  else{const r=clamp(.06+Math.pow(alea(),.8)*.95+gauss()*.03,0,1.1),bras=i%2,a=r*4.2+bras*Math.PI+gauss()*(.55-.25*r);
+   x=Math.cos(a)*r;z=Math.sin(a)*r;y=gauss()*.02;
+   const t=alea();t<.05?cl.push(1,.48,.7):t<.55?cl.push(.66,.76,1):cl.push(.92,.9,1)}
+  pos.set([x,y,z],i*3);
+  const glow=coeur&&i%6===0;sz.push(glow?(tel?18:30):.9+alea()*1.4);al.push(glow?.025:coeur?.07+alea()*.08:.1+alea()*.3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ g.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(sz),1));g.setAttribute('aA',new THREE.BufferAttribute(new Float32Array(al),1));g.setAttribute('aC',new THREE.BufferAttribute(new Float32Array(cl),3));
+ const mat=pointsMat(false);mat.uniforms.uSpace.value=1;mat.uniforms.uNuit.value=1;const p=new THREE.Points(g,mat);p.frustumCulled=false;p.renderOrder=3;return p}
+
+/* chaque paysage : comment le construire, et ses couleurs */
+let merNuages=null,deuxiemeLune=null,galaxie=null,etoileLoin=null;
+const PAYS={
+ mer:{titre:'La mer des <em>tropiques</em>',loin:5200,eau:true},
+ lac:{titre:'Le lac des <em>montagnes</em>',loin:7600,eau:true,brume:0x9fb6c9,sol:0x5a6650,amb:2,
+  construire(grp){const M1=montagnes({graine:11,haut:1550,neige:620,z0:-3300,palette:{foret:0x1f3527,roche:0x5f5c57,roche2:0x77716a,neige:0xeef2f6}});grp.add(M1.m);
+   const M2=montagnes({graine:23,haut:400,neige:900,z0:-1700,larg:9000,prof:1400,palette:{foret:0x1e3424,roche:0x4e5149,roche2:0x5f5e55,neige:0xeef2f6}});grp.add(M2.m);
+   const f=foretDe(M2.foret.concat(M1.foret),tel?900:2600,38,80,[0x2a4632,0x3b5a3c],5);if(f)grp.add(f)}},
+ aurores:{titre:'Les aurores du <em>Grand Nord</em>',loin:7000,eau:true,brume:0xc5d2e2,sol:0xb4bfd4,amb:1.8,
+  construire(grp){const M1=montagnes({graine:41,haut:900,neige:60,z0:-3400,palette:{foret:0x9fb0bd,roche:0x6b7380,roche2:0x8890a0,neige:0xf2f6fb}});grp.add(M1.m);
+   const M2=montagnes({graine:57,haut:380,neige:40,z0:-1800,larg:9000,prof:1300,palette:{foret:0xdfe7f0,roche:0x7a8290,roche2:0x9aa3b2,neige:0xf4f7fb}});grp.add(M2.m);
+   const f=foretDe(M2.foret.concat(M1.foret),tel?500:1400,34,70,[0x23382e,0x4a5f58],9);if(f)grp.add(f);
+   [[-3000,500,1.3,0,320,1500,11000],[-3700,700,.8,2,420,1800,12000],[-2500,300,1.9,4,300,1100,8000]].forEach(a=>grp.add(rideau(...a)))}},
+ reve:{titre:'Les îles du <em>ciel</em>',loin:8000,eau:false,brume:0xe6c9d8,regardY:90,
+  construire(grp){const pins=[];
+   [[-650,300,-1700,170,1],[380,430,-2500,250,2],[-1700,560,-3400,320,3],[1500,230,-1500,110,4],[60,180,-950,60,5],[2300,620,-3900,280,6],[-2700,380,-2600,190,7]].forEach(a=>ile(...a,grp,pins));
+   const f=foretDe(pins,pins.length,12,30,[0x2f5a33,0x55783f],3);if(f)grp.add(f);
+   merNuages=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000),merNuagesMat);merNuages.rotation.x=-Math.PI/2;merNuages.position.y=-20;merNuages.renderOrder=2;grp.add(merNuages);
+   const fond=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000),new THREE.MeshBasicMaterial({color:0xb9b2c8}));fond.rotation.x=-Math.PI/2;fond.position.y=-160;grp.add(fond);fond.name='fond';
+   deuxiemeLune=new THREE.Mesh(new THREE.PlaneGeometry(1,1),luneMat.clone());deuxiemeLune.material.uniforms.uL.value.set(.75,.25,.3).normalize();deuxiemeLune.renderOrder=6;grp.add(deuxiemeLune)}},
+ espace:{titre:'Au cœur de <em>l\'univers</em>',espace:true,
+  construire(grp){grp.add(new THREE.Mesh(new THREE.SphereGeometry(9000,64,32),nebMat));
+   const pl=new THREE.Mesh(new THREE.SphereGeometry(430,tel?64:128,tel?48:96),planeteMat);pl.position.set(tel?-260:-520,tel?-150:250,-2900);pl.rotation.z=.35;grp.add(pl);
+   const an=new THREE.Mesh(new THREE.RingGeometry(1.35,2.35,180,1),anneauMat);an.scale.setScalar(430);an.position.copy(pl.position);an.rotation.set(-1.25,0,.35);an.renderOrder=6;grp.add(an);
+   galaxie=galaxieSpirale(tel?14000:40000);galaxie.scale.setScalar(1000);galaxie.position.set(tel?450:1500,tel?1500:1150,-5600);galaxie.rotation.set(1.05,0,-.45);grp.add(galaxie);
+   etoileLoin=new THREE.Mesh(new THREE.PlaneGeometry(1,1),halo.material.clone());etoileLoin.material.uniforms.uA.value=1.4;etoileLoin.scale.setScalar(900);
+   etoileLoin.position.copy(planeteMat.uniforms.uL.value).multiplyScalar(4300);etoileLoin.renderOrder=5;grp.add(etoileLoin)}}};
+const ORDRE=['mer','lac','aurores','reve','espace'];
+function paysageDuJour(){const n=mqParts(new Date());return ORDRE[Math.floor(Date.UTC(n.y,n.m-1,n.d)/864e5)%ORDRE.length]}
+let payChoix=REG.pay,paysage=payChoix==='jour'?paysageDuJour():payChoix;
+function montrerPaysage(){const P=PAYS[paysage],sp=!!P.espace;
+ if(P.construire&&!P.grp){P.grp=new THREE.Group();P.construire(P.grp);scene.add(P.grp)}
+ for(const k in PAYS)if(PAYS[k].grp)PAYS[k].grp.visible=k===paysage;
+ sky.visible=!sp;water.visible=!!P.eau;dome.visible=!sp;couche.visible=!sp;gouttes.visible=!sp;arc.visible=!sp;lune.visible=!sp;halo.visible=!sp;
+ ilets.forEach(m=>m.visible=paysage==='mer');nuages.forEach(p=>p.material.uniforms.uSpace.value=sp?1:0);
+ $('#titre').innerHTML=P.titre;$('#vitre').style.display=sp?'none':'';majSol()}
+document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{payChoix=b.dataset.pay;paysage=payChoix==='jour'?paysageDuJour():payChoix;
+ document.querySelectorAll('[data-pay]').forEach(x=>x.classList.toggle('on',x===b));montrerPaysage();appliquerMeteo()});
+
+/* =================== ÉTAPE 4 : L'ARBRE D'ORIANNE =================== */
+// Il pousse par « colonisation de l'espace » : chaque rameau grandit vers la lumière libre, comme un vrai arbre.
+let ga=2027;const ra=()=>(ga=(ga*16807)%2147483647)/2147483647;
+function pousserArbre(o={}){const O=Object.assign({g:2027,rx:10.5,rz:9.5,cy:14.5,yb:5.5,yh:8.5,tronc:7.2,na:tel?1000:1800},o);ga=O.g;
+ const A=[],NA=O.na;
+ while(A.length<NA){const x=ra()*2-1,y=ra()*2-1,z=ra()*2-1;if(x*x+y*y+z*z>1)continue;const s=1-.22*Math.max(0,y);
+  A.push(new THREE.Vector3(x*O.rx*s,O.cy+y*(y<0?O.yb:O.yh),z*O.rz*s))}
+ const N=[{p:new THREE.Vector3(),par:-1}],D=.72,DI=7,DK=1.5,cell=DI,G=new Map();
+ const cle=(x,y,z)=>x+','+y+','+z,cel=v=>Math.floor(v/cell);
+ const ajouter=i=>{const p=N[i].p,k=cle(cel(p.x),cel(p.y),cel(p.z));(G.get(k)||G.set(k,[]).get(k)).push(i)};ajouter(0);
+ const proche=(a,max)=>{let best=-1,bd=max*max;const cx=cel(a.x),cy=cel(a.y),cz=cel(a.z);
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const L=G.get(cle(cx+i,cy+j,cz+k));if(L)for(const n of L){const d=N[n].p.distanceToSquared(a);if(d<bd){bd=d;best=n}}}return best};
+ let cur=0;while(N[cur].p.y<O.tronc){N.push({p:N[cur].p.clone().add(new THREE.Vector3((ra()-.5)*.14,D,(ra()-.5)*.14)),par:cur});cur=N.length-1;ajouter(cur)} // le tronc
+ let vivants=A;const haut=new THREE.Vector3(0,.16,0);
+ for(let it=0;it<300&&vivants.length;it++){const infl=new Map();
+  for(const a of vivants){const b=proche(a,DI);if(b>=0){const v=a.clone().sub(N[b].p).normalize();(infl.get(b)||infl.set(b,new THREE.Vector3()).get(b)).add(v)}}
+  if(!infl.size)break;
+  for(const[b,v]of infl){if(v.lengthSq()<1e-6)continue;v.normalize().add(haut).normalize();N.push({p:N[b].p.clone().addScaledVector(v,D),par:b});ajouter(N.length-1)}
+  vivants=vivants.filter(a=>proche(a,DK)<0)}
+ return N}
+function rayons(N,cut){const r=new Float32Array(cut);for(let i=cut-1;i>0;i--){if(!r[i])r[i]=.045;const pa=N[i].par;r[pa]=Math.pow(Math.pow(r[pa],2.2)+Math.pow(r[i],2.2),1/2.2)}if(!r[0])r[0]=.05;return r}
+function texEcorce(){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#665649';x.fillRect(0,0,128,256);
+ for(let i=0;i<260;i++){const px=Math.random()*128,l=20+Math.random()*90,py=Math.random()*256-40,v=Math.random();
+  x.strokeStyle=v<.55?`rgba(38,28,22,${.25+Math.random()*.45})`:`rgba(160,145,128,${.15+Math.random()*.3})`;x.lineWidth=1+Math.random()*3;
+  x.beginPath();x.moveTo(px,py);for(let k=1;k<=6;k++)x.lineTo(px+(Math.random()-.5)*5,py+l*k/6);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,3);t.colorSpace=THREE.SRGBColorSpace;return t}
+function texFeuille(){const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
+ x.beginPath();x.moveTo(32,126);x.bezierCurveTo(3,98,1,42,32,3);x.bezierCurveTo(63,42,61,98,32,126);x.closePath();
+ const g=x.createLinearGradient(0,0,64,0);g.addColorStop(0,'#3b682e');g.addColorStop(.5,'#5f913f');g.addColorStop(1,'#37612d');x.fillStyle=g;x.fill();
+ x.strokeStyle='rgba(205,232,165,.55)';x.lineWidth=2;x.beginPath();x.moveTo(32,124);x.lineTo(32,8);x.stroke();
+ x.lineWidth=1;for(let k=0;k<6;k++){const y=104-k*15;x.beginPath();x.moveTo(32,y);x.lineTo(13,y-11);x.moveTo(32,y);x.lineTo(51,y-11);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function texFleur(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);
+ for(let k=0;k<5;k++){x.save();x.rotate(k*Math.PI*2/5);const g=x.createRadialGradient(0,-30,4,0,-26,34);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#e9e2ea');
+  x.fillStyle=g;x.beginPath();x.ellipse(0,-30,19,30,0,0,Math.PI*2);x.fill();x.restore()}
+ const g=x.createRadialGradient(0,0,2,0,0,14);g.addColorStop(0,'#fff3b0');g.addColorStop(1,'#e8b23e');x.fillStyle=g;x.beginPath();x.arc(0,0,13,0,Math.PI*2);x.fill();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+
+// la butte où il pousse, au premier plan à droite (et un rocher dessous quand elle flotte)
+let AX=tel?10:21;const AZ=tel?-16:2;
+const gb=new THREE.SphereGeometry(1,48,16,0,Math.PI*2,0,Math.PI/2);{const p=gb.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,p.getY(i)*(1+.25*(vn(x*3+9,z*3+9,4)-.5)))}gb.computeVertexNormals()}
+const butte=new THREE.Mesh(gb,new THREE.MeshStandardMaterial({color:0x6f8a4a,roughness:.95}));butte.scale.set(15,4.5,12);butte.position.set(AX,-1.8,AZ);scene.add(butte);
+const rocher=new THREE.Mesh(new THREE.ConeGeometry(15,26,28,6,true).rotateX(Math.PI),new THREE.MeshStandardMaterial({color:0x6a5b50,roughness:.95,side:THREE.DoubleSide}));
+rocher.position.set(AX,-1.8-13,AZ);rocher.scale.set(1,1,.8);scene.add(rocher);
+const SOLS={mer:0x7f8f52,lac:0x587644,aurores:0xe6edf5,reve:0x5e8b46,espace:0x76707e};
+function placerArbre(){ // à droite, bien dans l'écran, quelle que soit sa largeur
+ const dist=camera.position.z-AZ,demi=Math.tan(camera.fov*rad/2)*camera.aspect*dist;AX=demi*(camera.aspect<.8?.42:.55);
+ butte.position.x=rocher.position.x=arbreG.position.x=AX;placerCompagnons()}
+function majSol(){butte.material.color.set(SOLS[paysage]);rocher.visible=paysage==='reve'||paysage==='espace';solGauche.visible=false;montrerCompagnons()}
+
+const arbreG=new THREE.Group();arbreG.position.set(AX,2.4,AZ);scene.add(arbreG);
+let NOD=null,branches,noeuds,feuilles,fleurs,feuilleU=null,gArbre=0;
+const ecorce=texEcorce(),FMAX=tel?5000:11000,FLMAX=40;
+const OBJ_COUL=[0xd9c2f0,0xffd2b0,0xf7c1d4,0xc9e3ff,0xf3df9c]; // livre, logement, santé, voyage, budget
+const CYL=new THREE.CylinderGeometry(1,1,1,9,1,true).translate(0,.5,0),SPH=new THREE.SphereGeometry(1,9,6);let lm;
+const feuilleMat=new THREE.MeshStandardMaterial({map:texFeuille(),alphaTest:.5,side:THREE.DoubleSide,roughness:.75});
+function construireArbre(){NOD=pousserArbre();const n=NOD.length;
+ const bm=new THREE.MeshStandardMaterial({map:ecorce,bumpMap:ecorce,bumpScale:2,color:0xb8a898,roughness:.95});
+ branches=new THREE.InstancedMesh(CYL,bm,n);
+ noeuds=new THREE.InstancedMesh(SPH,bm,n);
+ lm=feuilleMat;
+ lm.onBeforeCompile=s=>{s.uniforms.uT={value:0};s.uniforms.uV={value:1};feuilleU=s.uniforms;
+  s.vertexShader='uniform float uT,uV;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   float ph=instanceMatrix[3].x*1.7+instanceMatrix[3].y*1.3+instanceMatrix[3].z;transformed.x+=sin(uT*(2.+uV)+ph)*.14*uV*position.y;transformed.z+=cos(uT*(1.7+uV)+ph*1.3)*.11*uV*position.y;`)};
+ feuilles=new THREE.InstancedMesh(new THREE.PlaneGeometry(.5,1).translate(0,.5,0),lm,FMAX);
+ const c=new THREE.Color();for(let i=0;i<FMAX;i++)feuilles.setColorAt(i,c.setHSL(.24+h2(i,1,5)*.06,.35+h2(i,2,5)*.2,.55+h2(i,3,5)*.25));
+ fleurs=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:texFleur(),alphaTest:.4,side:THREE.DoubleSide,roughness:.6,emissive:0x221a20}),FLMAX);
+ for(let i=0;i<FLMAX;i++)fleurs.setColorAt(i,c.set(OBJ_COUL[i%5]));
+ [branches,noeuds,feuilles,fleurs].forEach(m=>{m.frustumCulled=false;arbreG.add(m)})}
+function dessinerArbre(g,nbFleurs){if(!NOD)return;g=clamp(g,0,1);
+ const n=NOD.length,cut=Math.max(40,Math.floor(mix(.05,1,g)*n)),S=mix(.22,1,Math.pow(g,.75));arbreG.scale.setScalar(S);
+ const r=rayons(NOD,cut),o=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),d=new THREE.Vector3(),e=new THREE.Euler();let bi=0;
+ for(let i=1;i<cut;i++){const a=NOD[NOD[i].par].p,b=NOD[i].p;d.subVectors(b,a);const L=d.length();const rr=r[i]*1.25;
+  o.position.copy(a);o.quaternion.setFromUnitVectors(up,d.normalize());o.scale.set(rr,L*1.02,rr);o.updateMatrix();branches.setMatrixAt(bi,o.matrix);
+  o.position.copy(b);o.quaternion.identity();o.scale.setScalar(rr);o.updateMatrix();noeuds.setMatrixAt(bi,o.matrix);bi++}
+ branches.count=noeuds.count=bi;branches.instanceMatrix.needsUpdate=noeuds.instanceMatrix.needsUpdate=true;
+ // les feuilles, sur les rameaux fins
+ const fs=.95/Math.pow(S,.5)*mix(.75,1,sm(0,.1,g)),rameaux=[];let li=0;
+ for(let i=1;i<cut;i++){if(r[i]>.08)continue;rameaux.push(i);const nb=4+Math.floor(h2(i,1,77)*5),p=NOD[i].p;
+  for(let j=0;j<nb&&li<FMAX;j++){o.position.set(p.x+(h2(i,j*3,78)-.5)*1.1,p.y+(h2(i,j*3+1,78)-.5)*1.1,p.z+(h2(i,j*3+2,78)-.5)*1.1);
+   e.set(h2(i,j,79)*6.28,h2(i,j,80)*6.28,h2(i,j,81)*6.28);o.quaternion.setFromEuler(e);o.scale.setScalar(fs*(.75+h2(i,j,82)*.5));o.updateMatrix();feuilles.setMatrixAt(li++,o.matrix)}}
+ feuilles.count=li;feuilles.instanceMatrix.needsUpdate=true;feuilles.instanceColor.needsUpdate=true;
+ // une fleur par étape d'un grand objectif
+ const centre=new THREE.Vector3(0,14.5,0),bord=rameaux.filter(i=>{const q=NOD[i].p;return q.z>1.5&&q.distanceTo(centre)>6.5}); // au bord, du côté qui nous regarde
+ const choix=bord.length>8?bord:rameaux,nf=Math.min(nbFleurs,FLMAX,choix.length);
+ for(let k=0;k<nf;k++){const p=NOD[choix[Math.floor(h2(k,5,90)*choix.length)]].p,v=p.clone().sub(centre).normalize();
+  o.position.copy(p).addScaledVector(v,.7);o.lookAt(o.position.clone().add(v).add(new THREE.Vector3(0,0,1.2)));o.rotateZ(h2(k,6,91)*6.28);
+  o.scale.setScalar(1.35/Math.pow(S,.45));o.updateMatrix();fleurs.setMatrixAt(k,o.matrix)}
+ fleurs.count=nf;fleurs.instanceMatrix.needsUpdate=true;fleurs.instanceColor.needsUpdate=true;placerLumieres(rameaux)}
+// essai : une année « moyenne », environ 4 à 5 petites choses faites par jour, une étape d'objectif par mois
+function arbreAuJour(j){besoinRendu=true;const pts=Math.round(j*4.5),fl=Math.floor((j+1)/30.4),g=Math.pow(clamp(pts/1640,0,1),.85);
+ dessinerArbre(g,fl);const date=new Date(Date.UTC(2027,0,1+j)).toLocaleDateString('fr-FR',{day:'numeric',month:'long',timeZone:'UTC'}).replace(/^1 /,'1er ');
+ $('#arbreTxt').textContent=j===0?'Le 1er janvier : une jeune pousse.':`Le ${date} : environ ${pts} petites choses faites, ${fl?fl+' fleur'+(fl>1?'s':''):'pas encore de fleur'}.`;if(m5)m5.arbre()}
+$('#arbreJ').oninput=e=>arbreAuJour(+e.target.value);
+// ton vrai arbre : il grandit avec les petites choses faites depuis le 1er janvier 2027 (jamais il ne rapetisse)
+let ARB={pts:0,fleurs:0,moisPts:0,mois:''};
+function arbreReel(){const p=P();if(p&&p.arbre)try{ARB=p.arbre()}catch(e){}besoinRendu=true;dessinerArbre(Math.pow(clamp(ARB.pts/1640,0,1),.85),ARB.fleurs||0);if(m5)m5.arbre()}
+
+/* =================== ÉTAPE 5 : LES SAISONS (le calendrier de Martinique) =================== */
+let saisonDate=null; // null = aujourd'hui
+const S5={hiv:0,poirier:0,flamb:0,dec:0,nom:''};
+function majSaison(){const d0=saisonDate||new Date(),n=mqParts(d0),j=Math.floor((Date.UTC(n.y,n.m-1,n.d)-Date.UTC(n.y,0,1))/864e5);
+ // hivernage de juillet à décembre, carême de janvier à juin (avec des passages en douceur)
+ S5.hiv=j<190?sm(160,195,j):1-sm(345,364,j);
+ S5.poirier=sm(52,66,j)*(1-sm(112,126,j)); // mars et avril
+ S5.flamb=sm(118,136,j)*(1-sm(232,250,j)); // mai à août
+ S5.dec=n.m===12?1:0; // les petites lumières du soir en décembre
+ S5.nom=n.m===12?'Hivernage · les lumières de décembre':S5.hiv>.5?'Hivernage · plus d\'averses, tout est vert':S5.poirier>.3?'Carême · le poirier pays fleurit':S5.flamb>.3&&n.m<7?'Carême · le flamboyant fleurit':S5.flamb>.3?'Hivernage · le flamboyant fleurit':'Carême · saison sèche, mer très bleue';
+ if(compagnons.length)compagnons.forEach(c=>c.saison())}
+
+/* le poirier pays et le flamboyant, sur la côte à gauche */
+const compagnons=[];
+const solGauche=new THREE.Mesh(gb,new THREE.MeshStandardMaterial({color:0x6f8a4a,roughness:.95}));solGauche.scale.set(26,4,15);scene.add(solGauche);
+function arbreFixe(o){const N=pousserArbre(o),n=N.length,r=rayons(N,n),grp=new THREE.Group();
+ const bm=new THREE.MeshStandardMaterial({map:ecorce,bumpMap:ecorce,bumpScale:2,color:o.ecorce,roughness:.95});
+ const br=new THREE.InstancedMesh(CYL,bm,n),nd=new THREE.InstancedMesh(SPH,bm,n),ob=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),d=new THREE.Vector3(),e=new THREE.Euler();
+ for(let i=1;i<n;i++){const a=N[N[i].par].p,b=N[i].p;d.subVectors(b,a);const L=d.length(),rr=r[i]*1.25;
+  ob.position.copy(a);ob.quaternion.setFromUnitVectors(up,d.normalize());ob.scale.set(rr,L*1.02,rr);ob.updateMatrix();br.setMatrixAt(i-1,ob.matrix);
+  ob.position.copy(b);ob.quaternion.identity();ob.scale.setScalar(rr);ob.updateMatrix();nd.setMatrixAt(i-1,ob.matrix)}
+ br.count=nd.count=n-1;
+ const tw=[];for(let i=1;i<n;i++)if(r[i]<.08)tw.push(i);
+ const fe=new THREE.InstancedMesh(new THREE.PlaneGeometry(.5,1).translate(0,.5,0),feuilleMat,tw.length*o.nbF),fl=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),
+  new THREE.MeshStandardMaterial({map:texFleur(),alphaTest:.4,side:THREE.DoubleSide,roughness:.6,color:o.fleur,emissive:o.fleur,emissiveIntensity:.12}),tw.length*3);
+ const c=new THREE.Color();let li=0,fi=0;
+ tw.forEach((i,k)=>{const p=N[i].p;for(let j=0;j<o.nbF;j++){ob.position.set(p.x+(h2(i,j*3,o.g)-.5)*1.1,p.y+(h2(i,j*3+1,o.g)-.5)*1.1,p.z+(h2(i,j*3+2,o.g)-.5)*1.1);
+   e.set(h2(i,j,o.g+1)*6.28,h2(i,j,o.g+2)*6.28,h2(i,j,o.g+3)*6.28);ob.quaternion.setFromEuler(e);ob.scale.setScalar(o.tF*(.75+h2(i,j,o.g+4)*.5));ob.updateMatrix();
+   fe.setMatrixAt(li,ob.matrix);fe.setColorAt(li++,c.setHSL(o.hue+h2(i,j,9)*.05,.4,.5+h2(i,j,8)*.25))}
+  for(let j=0;j<3;j++){ob.position.set(p.x+(h2(i,j,o.g+7)-.5)*1.3,p.y+(h2(i,j,o.g+8)-.3)*1,p.z+(h2(i,j,o.g+9)-.5)*1.3);e.set(h2(i,j,o.g+5)*6.28,h2(i,j,o.g+6)*6.28,0);ob.quaternion.setFromEuler(e);
+   ob.scale.setScalar(.75+h2(i,j,o.g+10)*.4);ob.updateMatrix();fl.setMatrixAt(fi++,ob.matrix)}});
+ const totF=li,totFl=fi;[br,nd,fe,fl].forEach(m=>{m.frustumCulled=false;grp.add(m)});grp.scale.setScalar(o.taille);
+ const obj={grp,saison(){const b=S5[o.cle];fl.count=Math.floor(totFl*b);
+  fe.count=Math.floor(totF*(1-o.perd*b)); // le poirier pays perd ses feuilles quand il fleurit, comme en vrai
+  fe.instanceMatrix.needsUpdate=true}};compagnons.push(obj);scene.add(grp);return obj}
+let poirier=null,flamboyant=null;
+function construireCompagnons(){poirier=arbreFixe({cle:'poirier',g:311,rx:6.5,rz:6,cy:11,yb:3.5,yh:5,tronc:6,na:tel?600:1000,ecorce:0x9c9488,fleur:0xf3a9cc,hue:.25,nbF:4,tF:.8,perd:.85,taille:.85});
+flamboyant=arbreFixe({cle:'flamb',g:577,rx:13,rz:11,cy:9.5,yb:1.8,yh:3.2,tronc:5,na:tel?900:1600,ecorce:0x8a7a68,fleur:0xe8552c,hue:.27,nbF:7,tF:.55,perd:.3,taille:.8});placerCompagnons();montrerCompagnons();majSaison()}
+function placerCompagnons(){if(!poirier)return;const X=-AX*1.05,Z=-34;solGauche.position.set(X,-1.6,Z);poirier.grp.position.set(X-8,2,Z+3);flamboyant.grp.position.set(X+7,2,Z-4)}
+function montrerCompagnons(){if(!poirier)return;const v=paysage==='mer'||paysage==='lac';solGauche.visible=v;compagnons.forEach(c=>c.grp.visible=v);solGauche.material.color.copy(butte.material.color)}
+
+/* les petites lumières de décembre, accrochées dans ton arbre */
+const NLUM=140,lumG=new THREE.BufferGeometry();lumG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NLUM*3),3));
+{const sz=[],al=[],cl=[];for(let i=0;i<NLUM;i++){sz.push(tel?7:9+h2(i,1,3)*4);al.push(.7+h2(i,2,3)*.6);const w=h2(i,3,3);cl.push(1,.78+w*.15,.48+w*.2)}
+ lumG.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(sz),1));lumG.setAttribute('aA',new THREE.BufferAttribute(new Float32Array(al),1));lumG.setAttribute('aC',new THREE.BufferAttribute(new Float32Array(cl),3))}
+const lumMat=pointsMat(true);lumMat.uniforms.uSpace.value=1;const lumieres=new THREE.Points(lumG,lumMat);lumieres.frustumCulled=false;lumieres.renderOrder=9;arbreG.add(lumieres);
+function placerLumieres(rameaux){const a=lumG.attributes.position.array;for(let k=0;k<NLUM;k++){const i=rameaux[Math.floor(h2(k,7,44)*rameaux.length)],p=i?NOD[i].p:new THREE.Vector3(0,2,0);
+ a[k*3]=p.x+(h2(k,1,45)-.5)*.6;a[k*3+1]=p.y-.2;a[k*3+2]=p.z+(h2(k,2,45)-.5)*.6}lumG.attributes.position.needsUpdate=true}
+
+document.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const v=b.dataset.sa;saisonDate=v==='auj'?null:new Date(Date.UTC(2027,+v.split('-')[0]-1,+v.split('-')[1],16));
+ document.querySelectorAll('[data-sa]').forEach(x=>x.classList.toggle('on',x===b));majSaison();montrerPaysage();majCiel()});
+
+/* ---- tout le ciel selon l'heure ---- */
+let nuitF=0,soleilDeg=0,consOn=false;
+function majCiel(){besoinRendu=true;
+ const p=SunCalc.getPosition(when,LAT,LON),alt=p.altitude,deg=alt*180/Math.PI;
+ const P=PAYS[paysage];
+ if(P.espace){ // dans l'espace : pas de ciel ni de météo, juste l'univers
+  renderer.toneMappingExposure=.5;lumiere.position.copy(planeteMat.uniforms.uL.value).multiplyScalar(1000);lumiere.intensity=1.2;
+  nuages.forEach(x=>x.material.uniforms.uNuit.value=1);if(lignes)lignes.material.opacity=consOn?.3:0;
+  const h=mqParts(when).h;nebMat.uniforms.uDecal.value=.5+.5*Math.sin(h/24*6.283); // les couleurs changent doucement avec ton heure
+  scene.fog.far=1e6;scene.fog.near=1e6;scene.environment=null;regard.set(0,140,-1000);camera.lookAt(regard);
+  placerCiel();infos(deg);return}
+ regard.set(0,14,-1000);
+ const vis=Math.max(alt,-.028);const soleil=dirDepuis(vis,p.azimuth).normalize();
+ U.sunPosition.value.copy(soleil);
+ const bas=1-sm(2,22,deg),nuit=1-sm(-10,-1,deg);nuitF=nuit;soleilDeg=deg;
+ const gris=clamp(M.pluie*.9+Math.max(0,M.couv-.6)*.6,0,1); // à quel point le temps est gris
+ U.rayleigh.value=mix(.9,3,bas);U.turbidity.value=mix(1.6,8,bas)+gris*6;U.mieCoefficient.value=mix(.002,.005,bas)+gris*.01;U.mieDirectionalG.value=mix(.92,.8,bas);
+ renderer.toneMappingExposure=mix(.3,.46,bas)*mix(1,.9,nuit)*(1-gris*.3);
+ const clairLune=majLune(nuit)*(1-M.couv*.8);
+ // la mer : reflet du soleil le jour, chemin de lune la nuit ; plus grise et agitée sous la pluie
+ const W=water.material.uniforms;
+ if(nuit>.5&&clairLune>.02){W.sunDirection.value.copy(luneDir).normalize();W.sunColor.value=new THREE.Color(0x9fb0e0).multiplyScalar(.35+clairLune*.9)}
+ else{W.sunDirection.value.copy(soleil);W.sunColor.value=col(0xfff6e8,0xffb070,bas).lerp(new THREE.Color(0x6070a0),nuit).multiplyScalar(1-gris*.8)}
+ W.waterColor.value=col(0x1fb3b0,0x1a2f45,bas*.7).lerp(new THREE.Color(0x3c4a55),gris*.75).lerp(new THREE.Color(0x14204a),nuit);
+ W.distortionScale.value=5+gris*4+M.vent*.04;
+ U.turbidity.value*=mix(.82,1.12,S5.hiv); // carême : lumière franche ; hivernage : air plus humide
+ if(paysage==='mer')W.waterColor.value.lerp(new THREE.Color(0x138fc4),(1-S5.hiv)*.35*(1-nuit)); // carême : mer très bleue
+ butte.material.color.set(SOLS[paysage]);if(paysage!=='aurores'&&paysage!=='espace')butte.material.color.lerp(new THREE.Color(0xa49b5c),(1-S5.hiv)*.45);solGauche.material.color.copy(butte.material.color);
+ feuilleMat.color=col(0xe9e2b2,0xffffff,S5.hiv); // hivernage : tout est très vert
+ lumMat.uniforms.uNuit.value=S5.dec*(1-sm(-7,1,deg));
+ if(paysage==='lac'){W.waterColor.value=col(0x1d4e58,0x22323e,bas*.7).lerp(new THREE.Color(0x3c4a55),gris*.6).lerp(new THREE.Color(0x101a3a),nuit);W.distortionScale.value=1.4+gris*2.5+M.vent*.02}
+ if(paysage==='aurores'){W.waterColor.value=col(0x223a4c,0x2a2c40,bas*.7).lerp(new THREE.Color(0x0c1430),nuit);W.distortionScale.value=.7+gris*2+M.vent*.015} // presque un miroir : les aurores s'y reflètent
+ lumiere.position.copy(soleil).multiplyScalar(1000);
+ lumiere.color=col(0xfff3e0,0xff9a55,bas);lumiere.intensity=mix(1.6,.9,bas)*(1-nuit*.85)*(1-gris*.6);
+ ciel.intensity=mix(.7,.35,bas)*(1-nuit*.5);
+ const brume=col(0x8fb3d6,0xd99a86,bas).lerp(new THREE.Color(0x8a96a6),gris*.8).lerp(new THREE.Color(0x26306a),nuit);
+ if(P.brume)brume.lerp(new THREE.Color(P.brume),.5*(1-nuit));
+ scene.fog.color=brume;scene.fog.far=P.loin*mix(1,.6,gris);scene.fog.near=P.loin*mix(.35,.12,gris);
+ ciel.groundColor=new THREE.Color(P.sol||0x24403a);ciel.intensity*=P.amb||1;
+ // les aurores ne se voient que la nuit, et derrière peu de nuages
+ aurMat.uniforms.uA.value=sm(.2,.85,nuit)*(1-M.couv*.75)*(1-gris*.5);
+ // la mer de nuages des îles du ciel, et leur deuxième lune
+ if(deuxiemeLune){const d=new THREE.Vector3(.55,.32,-1).normalize();deuxiemeLune.position.copy(d).multiplyScalar(3900).add(camera.position);deuxiemeLune.lookAt(camera.position);
+  deuxiemeLune.scale.setScalar(3900*Math.tan(.8*rad));deuxiemeLune.material.uniforms.uVis.value=nuit*.95}
+ cascadeMat.uniforms.uLum.value=mix(1,.3,nuit)*(1-gris*.3);
+ ilets.forEach(m=>m.material.color=col(0x46684a,0x3a3a40,bas*.7).lerp(new THREE.Color(0x3a4880),nuit));
+ dome.material.uniforms.uNuit.value=nuit;
+ nuages.forEach(x=>x.material.uniforms.uNuit.value=nuit*(1-M.couv*.55));
+ // les nuages
+ const N=nuageMat.uniforms;N.uCouv.value=M.couv;N.uSombre.value=gris;N.uSun.value.copy(nuit>.6&&clairLune>.05?luneDir.clone().normalize():soleil);
+ N.uSunCol.value=col(0xfff4e6,0xffa070,bas).lerp(new THREE.Color(0x7d86b8),nuit).multiplyScalar(1-gris*.45);
+ N.uAmb.value=col(0x9fb4d0,0xc79ab0,bas).lerp(new THREE.Color(0x2c3566),nuit);N.uBrume.value.copy(brume);
+ const cap=(M.dir+180)*rad;N.uVent.value.set(-Math.cos(cap),-Math.sin(cap)).multiplyScalar(.4+M.vent/25); // les alizés poussent les nuages
+ N.uCam.value.copy(camera.position);
+ if(merNuages){const S=merNuages.material.uniforms;S.uSombre.value=gris*.6;
+  ['uSun','uSunCol','uAmb','uBrume','uVent','uCam'].forEach(k=>S[k].value.copy(N[k].value));
+  S.uSunCol.value.multiplyScalar(1.25);S.uAmb.value.multiplyScalar(1.3); // vue d'en haut, la mer de nuages est plus claire
+  PAYS.reve.grp.getObjectByName('fond').material.color.copy(brume).multiplyScalar(.9)}
+ // la pluie et l'arc-en-ciel
+ gouttes.material.opacity=M.pluie*(.3-nuit*.12);
+ canvas.style.filter=M.pluie>.05?`blur(${(M.pluie*1.4).toFixed(2)}px)`:'none';
+ arcMat.uniforms.uAnti.value.copy(soleil).negate();arcMat.uniforms.uA.value=M.arc&&deg>3&&deg<40?sm(3,10,deg):0;
+ if(lignes)lignes.material.opacity=consOn?.32*nuit:0;
+ regard.y=mix(P.regardY||14,120,sm(.3,1,nuit)); // la nuit, on lève un peu les yeux vers les étoiles
+ camera.lookAt(regard);
+ placerCiel();
+ if(envRT)envRT.dispose();skyScene.add(sky);envRT=pmrem.fromScene(skyScene);scene.add(sky);scene.environment=envRT.texture;
+ infos(deg);
+}
+
+function etape(deg){const t=SunCalc.getTimes(when,LAT,LON);const x=when.getTime();
+ if(deg<-6)return x<t.solarNoon.getTime()?'Avant l\'aube':'La nuit';
+ if(deg<0)return x<t.solarNoon.getTime()?'L\'aube':'Le crépuscule';
+ if(deg<8)return x<t.solarNoon.getTime()?'Le lever du soleil':'Le coucher du soleil';
+ if(deg<20&&x>t.solarNoon.getTime())return 'L\'heure dorée';
+ return 'La journée'}
+function infos(deg){const t=SunCalc.getTimes(when,LAT,LON);
+ $('#quand').textContent=when.toLocaleDateString('fr-FR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'})+'  ·  '+hm(when)+'  ·  '+etape(deg);
+ let h=`<span class="pill">Lever ${hm(t.sunrise)}</span><span class="pill">Coucher ${hm(t.sunset)}</span>`;
+ if(PAYS[paysage].espace){$('#infos').innerHTML=h+'<span class="pill">Nébuleuses, galaxie et planète</span>';const n=mqParts(when);$('#h').value=n.h*60+n.mi;return}
+ h+=`<span class="pill">${S5.nom}</span>`;
+ if(luneInfo)h+=`<span class="pill">${nomPhase(luneInfo.ph)[0].toUpperCase()+nomPhase(luneInfo.ph).slice(1)} · ${Math.round(luneInfo.fr*100)} %${luneInfo.alt<0?' (sous l\'horizon)':''}</span>`;
+ if(M.label)h+=`<span class="pill">${M.temp!=null&&meteoMode==='reelle'?Math.round(M.temp)+'° · ':''}${M.label} · vent ${Math.round(M.vent)} km/h</span>`;
+ $('#infos').innerHTML=h;
+ const n=mqParts(when);$('#h').value=n.h*60+n.mi}
+
+/* ---- boutons d'essai ---- */
+const offBtns=()=>document.querySelectorAll('#heureBtns button:not(#cons)').forEach(b=>b.classList.remove('on'));
+function aller(min){mode='essai';when=mqDate(min);offBtns();majCiel()}
+$('#h').oninput=e=>aller(+e.target.value);
+$('#now').onclick=()=>{mode='now';jour=new Date();when=new Date();offBtns();$('#now').classList.add('on');majCiel()};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const t=SunCalc.getTimes(mqDate(720),LAT,LON);const m=d=>{const p=mqParts(d);return p.h*60+p.mi};
+ const v={aube:m(t.dawn)+6,lever:m(t.sunrise)+6,midi:600,doree:m(t.goldenHour)-25,coucher:m(t.sunset)-4,nuit:21*60+30}[b.dataset.go];aller(v);b.classList.add('on')});
+$('#pleine').onclick=()=>{ // la prochaine pleine lune, au moment où elle est bien haute dans le ciel
+ let best=null;for(let d=0;d<32;d++){const base=new Date(Date.now()+d*864e5);const i=SunCalc.getMoonIllumination(mqDate(22*60,base)).fraction;if(!best||i>best.i)best={i,base}}
+ jour=best.base;let top=null;const av=new THREE.Vector3(0,.22,-1).normalize(); // le moment où elle est bien en face, au-dessus de la mer
+ for(let m=17*60;m<=24*60;m+=10){const w=mqDate(m,jour),mp=SunCalc.getMoonPosition(w,LAT,LON),s=SunCalc.getPosition(w,LAT,LON).altitude;
+  if(s>-.17||mp.altitude<.1)continue;const sc=dirDepuis(mp.altitude,mp.azimuth).normalize().dot(av);if(!top||sc>top.sc)top={sc,m}}
+ mode='essai';when=mqDate(top?top.m:22*60,jour);offBtns();$('#pleine').classList.add('on');majCiel()};
+$('#cons').onclick=()=>{consOn=!consOn;$('#cons').classList.toggle('on',consOn);majCiel()};
+
+/* =================== ÉTAPE 6 : CE QU'ON PEUT TOUCHER =================== */
+// la profondeur : le paysage bouge un peu avec la souris ou le téléphone
+let parX=0,parY=0,parTX=0,parTY=0;
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){parTX=(e.clientX/innerWidth-.5)*2;parTY=-(e.clientY/innerHeight-.5)*2}});
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;parTX=clamp(e.gamma/25,-1,1);parTY=clamp((e.beta-45)/25,-1,1)*-1});
+let permDemandee=false;
+function demanderMouvement(){if(permDemandee)return;permDemandee=true;try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}}
+
+// une étiquette douce, là où on a touché
+const etq=$('#etiquette');let etqT=0;
+function etiquette(txt,x,y,duree=4000){etq.textContent=txt;etq.style.left=clamp(x,110,innerWidth-110)+'px';etq.style.top=clamp(y,80,innerHeight)+'px';etq.classList.add('on');clearTimeout(etqT);etqT=setTimeout(()=>etq.classList.remove('on'),duree)}
+
+const rc=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function rayon(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);rc.setFromCamera(ndc,camera);return rc.ray}
+const ciellisible=()=>PAYS[paysage].espace||nuitF>.35;
+
+// toucher le ciel la nuit : le nom de l'étoile, ou de la constellation
+function nomDuCiel(dir){if(!DATA||!etoiles)return null;
+ const P=etoiles.geometry.attributes.position.array,S=DATA.etoiles,v=new THREE.Vector3();let best=null,bs=-1;
+ for(let i=0;i<S.length;i++){if(!S[i][4])continue;v.set(P[i*3],P[i*3+1],P[i*3+2]).normalize();const a=v.dot(dir);if(a<Math.cos(3*rad))continue;const sc=a*10-S[i][2]*.02;if(sc>bs){bs=sc;best=S[i]}}
+ const L=lignes.geometry.attributes.position.array;let j=0,cb=null,ca=Math.cos(9*rad);
+ DATA.constellations.forEach(c=>c.l.forEach(s=>{for(let i=0;i<s.length-1;i++){for(const o of[0,3]){v.set(L[j+o],L[j+o+1],L[j+o+2]).normalize();const a=v.dot(dir);if(a>ca){ca=a;cb=c}}j+=6}}));
+ if(best&&cb)return best[4]+'  ·  '+cb.n;if(best)return best[4];if(cb)return 'Constellation : '+cb.n;return null}
+
+// les ronds dans l'eau
+const ronds=[];const rondGeo=new THREE.RingGeometry(.8,1,64).rotateX(-Math.PI/2);
+function rondsDansLEau(p){for(let k=0;k<3;k++){const m=new THREE.Mesh(rondGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+ m.position.set(p.x,.15,p.z);m.renderOrder=8;scene.add(m);ronds.push({m,t0:performance.now()/1000+k*.45})}}
+function majRonds(){const n=performance.now()/1000;for(let i=ronds.length-1;i>=0;i--){const r=ronds[i],e=n-r.t0;if(e<0)continue;const d=r.m.position.distanceTo(camera.position);
+ r.m.scale.setScalar((.4+e*5)*d/60);r.m.material.opacity=.75*(1-e/2.6);if(e>2.6){scene.remove(r.m);r.m.material.dispose();ronds.splice(i,1)}}}
+
+// toucher l'arbre : combien il a grandi ce mois-ci, et d'où viennent ses fleurs
+const NOMS_OBJ=['ton livre','ton logement','ta santé','ton voyage','ton budget'],COUL_OBJ=['lilas','pêche','rose','bleu ciel','dorée'];
+function carteArbre(){const p=mqParts(new Date()),n=ARB.moisPts,s=n>1?'s':'';let h;
+ if(p.y<2027)h='<p>Ton arbre est encore une jeune pousse. Il commencera à grandir le 1er janvier 2027, avec chaque petite chose que tu feras.</p>';
+ else h=`<p>En ${ARB.mois}, il a grandi grâce à <strong>${n}</strong> petite${s} chose${s} que tu as faite${s}.</p><p style="margin-top:6px">Depuis le 1er janvier : <strong>${ARB.pts}</strong>.</p>`;
+ h+=ARB.fleurs?`<p style="margin-top:6px">${ARB.fleurs} fleur${ARB.fleurs>1?'s':''}, une par étape de tes grands objectifs.</p>`:'<p style="margin-top:6px">Ses fleurs viendront avec les étapes de tes grands objectifs.</p>';
+ $('#arbreInfoTxt').innerHTML=h;$('#arbreInfo').hidden=false}
+$('#arbreFermer').onclick=()=>$('#arbreInfo').hidden=true;
+
+// la magie : étoiles filantes, étoiles du bocal, lucioles (un seul nuage de points lumineux)
+const CAP=900,mg=new THREE.BufferGeometry();
+['position','aC'].forEach(k=>mg.setAttribute(k,new THREE.BufferAttribute(new Float32Array(CAP*3),3)));['aS','aA'].forEach(k=>mg.setAttribute(k,new THREE.BufferAttribute(new Float32Array(CAP),1)));
+const magieMat=pointsMat(false);magieMat.uniforms.uSpace.value=1;magieMat.uniforms.uNuit.value=1;
+const magie=new THREE.Points(mg,magieMat);magie.frustumCulled=false;magie.renderOrder=10;scene.add(magie);
+const effets=[],gardees=[];
+function devant(){return regard.clone().sub(camera.position).normalize()}
+function majMagie(t){const P=mg.attributes.position.array,C=mg.attributes.aC.array,S=mg.attributes.aS.array,A=mg.attributes.aA.array;let n=0;
+ const pt=(p,s,a,r,g,b)=>{if(n>=CAP||a<=.003)return;P.set([p.x,p.y,p.z],n*3);C.set([r,g,b],n*3);S[n]=s;A[n]=a;n++};
+ const v=new THREE.Vector3(),now=performance.now()/1000;
+ for(let i=effets.length-1;i>=0;i--){const f=effets[i],e=now-f.t0;
+  if(f.type==='filante'){const u=e/.95;const bx=f.b.clone().sub(f.a).multiplyScalar(1.5).add(f.a);
+   for(let k=0;k<40;k++){const p=u-k*.011;if(p<0||p>1.25)continue;v.copy(f.a).lerp(bx,p).normalize().multiplyScalar(3500).add(camera.position);pt(v,(tel?5:7)*(1-k/45)+1,(1-k/40)*(1-sm(.85,1.25,u))*1.6,1,.95,.86)}
+   if(u>1.3){effets.splice(i,1);setTimeout(()=>{$('#voeu').hidden=false},250)}}
+  else if(f.type==='bocal'){const u=Math.min(e/4.5,1),ease=u*u*(3-2*u),dep=camera.position.clone().addScaledVector(devant(),24).add(new THREE.Vector3(0,-9,0)),arr=camera.position.clone().addScaledVector(f.to,3600);
+   for(let k=0;k<16;k++){const q=Math.max(0,u-k*.012),eq=q*q*(3-2*q);v.copy(dep).lerp(arr,eq);v.x+=Math.sin(q*14)*(1-q)*3;pt(v,mix(16,5,eq)*(1-k/18),(1-k/16)*1.3,1,.84,.5)}
+   if(u>=1){effets.splice(i,1);gardees.push(f.to)}}
+  else if(f.type==='lucioles'){if(e>7){effets.splice(i,1);continue}
+   f.pts.forEach((b,k)=>{v.set(b.x+Math.sin(t*.7+k)*1.6,b.y+Math.sin(t*1.1+k*2)*.9,b.z+Math.cos(t*.6+k*1.7)*1.6);
+    pt(v,tel?6:8,sm(0,1.2,e)*(1-sm(5.5,7,e))*(.45+.55*Math.max(0,Math.sin(t*3+k*1.3)))*1.3,1,.86,.42)})}}
+ const vis=PAYS[paysage].espace?1:mix(.35,1,nuitF);
+ gardees.forEach((d,k)=>{v.copy(d).multiplyScalar(3600).add(camera.position);pt(v,tel?5:6.5,vis*(.75+.25*Math.sin(t*1.7+k)),1,.88,.62)});
+ mg.setDrawRange(0,n);['position','aC','aS','aA'].forEach(k=>mg.attributes[k].needsUpdate=true);magieMat.uniforms.uT.value=t}
+
+$('#plier').onclick=()=>effets.push({type:'bocal',t0:performance.now()/1000,to:new THREE.Vector3((Math.random()-.5)*1.3,.3+Math.random()*.45,-1).normalize()});
+$('#ecrire').onclick=()=>{const b=arbreG.position,pts=[];for(let k=0;k<(tel?26:40);k++)pts.push(new THREE.Vector3(b.x+(Math.random()-.5)*18,b.y+1+Math.random()*10,b.z+(Math.random()-.5)*10+4));
+ effets.push({type:'lucioles',t0:performance.now()/1000,pts})};
+$('#voeuOk').onclick=()=>{const txt=$('#voeuTxt').value.trim();$('#voeu').hidden=true;$('#voeuTxt').value='';
+ etiquette(txt?(P()&&P().garderVoeu(txt),'Ton vœu est gardé dans ton vision board ✨'):'D\'accord, une autre fois ✨',innerWidth/2,innerHeight*.45,4500)};
+$('#voeuNon').onclick=()=>{$('#voeu').hidden=true;$('#voeuTxt').value=''};
+
+// « Voir mon ciel » : les cartes se cachent 10 secondes
+let cacheT=0;
+function montrerCartes(){document.body.classList.remove('cache');clearTimeout(cacheT)}
+$('#voirCiel').onclick=e=>{e.stopPropagation();document.body.classList.add('cache');cacheT=setTimeout(montrerCartes,10000)};
+
+// toucher, glisser
+let pd=null;
+canvas.addEventListener('pointerdown',e=>{demanderMouvement();pd={x:e.clientX,y:e.clientY,t:performance.now()}});
+canvas.addEventListener('pointerup',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,dist=Math.hypot(dx,dy),dt=performance.now()-pd.t,d0=pd;pd=null;
+ if(m5&&m5.toucher(e.clientX,e.clientY,dist,rayon(e.clientX,e.clientY)))return;
+ if(document.body.classList.contains('cache')){montrerCartes();return}
+ const r1=rayon(d0.x,d0.y).direction.clone(),r2=rayon(e.clientX,e.clientY);
+ if(dist>45&&dt<2500){ // glisser dans le ciel la nuit : une étoile filante
+  if(ciellisible()&&r1.y>.02){const b=r2.direction.clone();b.y=Math.max(b.y,.04);effets.push({type:'filante',t0:performance.now()/1000,a:r1.normalize(),b:b.normalize()})}return}
+ if(dist>12)return;
+ // l'arbre ?
+ if(branches){rc.ray.copy(r2);const hit=rc.intersectObjects([feuilles,branches,noeuds,fleurs],false);if(hit.length){carteArbre();return}}
+ // le ciel ?
+ if(r2.direction.y>.02||PAYS[paysage].espace){if(ciellisible()){const nom=nomDuCiel(r2.direction.clone().normalize());if(nom)etiquette(nom,e.clientX,e.clientY)}return}
+ // la mer ?
+ if(water.visible){const p=new THREE.Vector3();if(r2.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)&&p.distanceTo(camera.position)<2500)rondsDansLEau(p)}});
+
+/* =================== ÉTAPE 7 : LES RÉGLAGES =================== */
+function momentForce(){const ts=SunCalc.getTimes(mqDate(720),LAT,LON),p=mqParts(ts.sunrise);mode='force';when=mqDate(REG.moment==='lever'?p.h*60+p.mi+6:21*60+30);majCiel()}
+function appliquerReglages(premier){
+ try{localStorage.setItem('fond-reglages',JSON.stringify(REG))}catch(e){}
+ doux=REG.anim==='auto'?douxTel:REG.anim==='moins';
+ if(etoiles)etoiles.material.uniforms.uScint.value=doux?0:1;lumMat.uniforms.uScint.value=doux?0:1;
+ if(doux){parTX=parTY=0}
+ $('#noteAnim').textContent='Le paysage bouge moins : pas d\'éclairs, pas de profondeur, étoiles qui ne scintillent pas. Automatique : comme ton téléphone le demande (en ce moment : '+(douxTel?'oui':'non')+').';
+ document.querySelectorAll('[data-reg]').forEach(g=>{const k=g.dataset.reg,v=k==='eco'?(REG.eco?'oui':'non'):REG[k];g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))});
+ if(!premier){payChoix=REG.pay;paysage=payChoix==='jour'?paysageDuJour():payChoix;document.querySelectorAll('[data-pay]').forEach(x=>x.classList.toggle('on',x.dataset.pay===payChoix));montrerPaysage();appliquerMeteo()}
+ if(REG.moment!=='auto')momentForce();else if(mode==='force'){mode='now';jour=new Date();when=new Date();majCiel()}
+ besoinRendu=true}
+document.querySelectorAll('[data-reg] button').forEach(b=>b.onclick=()=>{const k=b.parentElement.dataset.reg;REG[k]=k==='eco'?b.dataset.v==='oui':b.dataset.v;appliquerReglages()});
+$('#ouvrirReglages').onclick=e=>{e.stopPropagation();$('#reglages').hidden=false};
+$('#fermerReglages').onclick=()=>$('#reglages').hidden=true;
+document.querySelectorAll('[data-pay]').forEach(x=>x.classList.toggle('on',x.dataset.pay===payChoix));
+
+/* ---- moment ---- */
+let m5=null;
+{const q=new URLSearchParams(location.search).get('jour'),p=mqParts(new Date());let y=p.y,m=p.m,d=p.d;
+ if(q&&/^\d{4}$/.test(q)){m=+q.slice(0,2);d=+q.slice(2);if(y<2027)y=2027}
+ const go=()=>import('./ev05.js').then(M=>{
+  const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const so=()=>lire('fond-m5')||{},pl=P();
+  m5=M.creer({THREE,scene,camera,renderer,canvas,tel,jour:{y,m,d},doux:()=>doux,nuit:()=>nuitF,soleil:()=>soleilDeg,arbre:arbreG,etiquette,
+   sommet(){if(!noeuds||!noeuds.count)return null;const m4=new THREE.Matrix4(),v=new THREE.Vector3();let b=null,bs=-1e9;for(let i=0;i<noeuds.count;i++){noeuds.getMatrixAt(i,m4);v.setFromMatrixPosition(m4);const s=v.y+.5*v.z;if(s>bs){bs=s;b=v.clone()}}return b},
+   cartes(on){document.body.classList.toggle('m5',!on);const p=P();if(p)p.ciel(!on);else modeCiel(true)},
+   forcerMer(){const av=payChoix;payChoix='mer';paysage='mer';montrerPaysage();appliquerMeteo();majCiel();return()=>{payChoix=av;paysage=av==='jour'?paysageDuJour():av;montrerPaysage();appliquerMeteo();majCiel()}},
+   store:pl?pl.store:{get:k=>so()[k],set:(k,v)=>{const o=so();o[k]=v;ecrire('fond-m5',o)}},
+   lettreTexte:()=>pl?pl.lettreTexte():'Orianne,',
+   confettis:pl?pl.confettis:undefined,
+   ouvert:()=>{if(pl)pl.ouvert()},
+   missions:()=>pl?pl.missions():{liste:[],faits:[],cocher(){}},
+   capsule:pl?pl.capsule:{lire:()=>'',ecrire(){}},
+   garderVoeu:x=>{if(pl)pl.garderVoeu(x)},
+   zoneReglages:$('#fermerReglages').parentElement,fermerReglages:()=>{$('#reglages').hidden=true}});besoinRendu=true}).catch(()=>{});
+ if(y>2027||(y===2027&&(m>1||d>=5))){const pl=P();if(pl&&pl.quandPret)pl.quandPret(go);else go()}}
+
+/* ---- avec le planner ---- */
+function modeCiel(on){document.body.classList.toggle('ciel',!!on);if(!on){$('#reglages').hidden=true;$('#arbreInfo').hidden=true;$('#voeu').hidden=true;document.body.classList.remove('cache')}besoinRendu=true}
+window.fond={ciel:modeCiel,arbre:arbreReel,effet(x){if(x==='lucioles')$('#ecrire').click();else if(x==='etoile')$('#plier').click()}};
+$('#revenir').onclick=e=>{e.stopPropagation();const p=P();if(p)p.ciel(false);else modeCiel(true)};
+if(!P())modeCiel(true); // ouvert tout seul : on voit tout
+/* ---- taille et animation ---- */function taille(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();tailleVitre();placerArbre()}
+addEventListener('resize',taille);taille();
+montrerPaysage();
+majCiel();appliquerReglages(true);
+chargerEtoiles().catch(()=>{});
+majSaison();setTimeout(()=>{construireArbre();arbreReel();setTimeout(()=>{construireCompagnons();majCiel()},200)},400); // l'arbre arrive juste après le ciel
+lireMeteo();setInterval(lireMeteo,15*60000); // la vraie météo, toutes les 15 minutes
+setInterval(()=>{if(mode==='now'){jour=new Date();when=new Date();majCiel()}else if(REG.moment!=='auto'&&mode==='force'){jour=new Date();momentForce()}},60000); // suit le vrai ciel, minute par minute
+const horloge=new THREE.Clock();let t=0;const expoBase=()=>renderer.toneMappingExposure;
+renderer.setAnimationLoop(()=>{ // s'arrête tout seul quand l'appli n'est pas à l'écran
+ let dt=Math.min(horloge.getDelta(),.1);
+ if(REG.eco){ // mode économie : une image fixe, redessinée seulement quand quelque chose change
+  if(!besoinRendu&&performance.now()>15000&&!(m5&&m5.actif())&&!effets.length&&!ronds.length&&!document.body.classList.contains('cache'))return;besoinRendu=false;dt=0}
+ t+=dt;
+ const calme=M.alerte?.35:1; // en alerte, tout se calme
+ water.material.uniforms.time.value+=dt*(.45+M.pluie*.35*calme);
+ nuages.forEach(x=>x.material.uniforms.uT.value=t);
+ nuageMat.uniforms.uT.value=t*calme;
+ aurMat.uniforms.uT.value=t*calme;lumMat.uniforms.uT.value=t;cascadeMat.uniforms.uT.value=t;if(merNuages)merNuages.material.uniforms.uT.value=t*.6;
+ if(!doux){parX+=(parTX-parX)*.04;parY+=(parTY-parY)*.04}camera.position.set(parX*2.4,16+parY*1.1,40);if(!PAYS[paysage].espace)camera.lookAt(regard); // la profondeur
+ majRonds();majMagie(t);if(m5)m5.maj();
+ { // l'arbre se penche un peu avec le vrai vent (les alizés viennent de l'est, de la mer)
+  const f=Math.min((PAYS[paysage].espace?4:M.vent)/25,2.2)*calme;
+  arbreG.rotation.x=(.01+Math.sin(t*.8)*.007+Math.sin(t*2.1)*.003)*f;arbreG.rotation.z=Math.sin(t*.53)*.005*f;
+  if(feuilleU){feuilleU.uT.value=t;feuilleU.uV.value=f}}
+ if(PAYS[paysage].espace){if(galaxie)galaxie.rotation.y=t*.004;camera.lookAt(regard.x+Math.sin(t*.03)*40,regard.y+Math.cos(t*.023)*20,regard.z)} // on flotte doucement
+ if(M.pluie>.01){const a=gouttes.geometry.attributes.position.array,vy=(260+M.pluie*120)*calme*dt,vxx=Math.sin((M.dir+180)*rad)*M.vent*.25*dt;
+  for(let i=0;i<a.length;i+=6){a[i+1]-=vy;a[i+4]-=vy;a[i]+=vxx;a[i+3]+=vxx;if(a[i+4]<0){const y=150+Math.random()*20;a[i+1]=y;a[i+4]=y-6-M.pluie*6;const x=(Math.random()-.5)*420;a[i]=x;a[i+3]=x-vxx*2}}
+  gouttes.geometry.attributes.position.needsUpdate=true}
+ dessinerVitre(dt);
+ eclairs(dt);nuageMat.uniforms.uFlash.value=flash;
+ const e0=renderer.toneMappingExposure;renderer.toneMappingExposure=e0*(1+flash*.5);
+ renderer.render(scene,camera);renderer.toneMappingExposure=e0});
+requestAnimationFrame(()=>{canvas.classList.add('on');$('#msg').style.opacity=0});
+</script>
+<script>
+// si internet manque au tout premier chargement
+setTimeout(()=>{if(!window.SunCalc)document.getElementById('msg').textContent='Il faut internet la première fois pour charger le ciel.'},8000);
+</script>
+</body>
+</html>

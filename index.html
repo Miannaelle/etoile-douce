@@ -56,6 +56,17 @@ textarea{resize:vertical;min-height:80px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);background:var(--ink);color:var(--t1);padding:12px 20px;border-radius:99px;z-index:60;font-weight:600;max-width:92vw;text-align:center}
 </style>
 <div id="sky"></div>
+<style>
+#fond{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:0;pointer-events:none;background:transparent;opacity:0;transition:opacity 1.2s}
+#fond.pret{opacity:1}
+#fond.ciel{z-index:100;pointer-events:auto}
+#voile{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 72%,transparent),color-mix(in srgb,var(--bg) 36%,transparent) 42%,color-mix(in srgb,var(--bg) 58%,transparent))}
+body.vivant #voile{opacity:1}
+body.vivant .card{background:color-mix(in srgb,var(--paper) 82%,transparent)}
+body.vivant nav{background:color-mix(in srgb,var(--paper) 86%,transparent)}
+</style>
+<iframe id="fond" title="Mon fond vivant" tabindex="-1" aria-hidden="true"></iframe>
+<div id="voile"></div>
 
 <div class="wrap">
 <style>
@@ -83,6 +94,7 @@ textarea{resize:vertical;min-height:80px}
     <div class="rule"></div>
     <p class="bloom" id="bloom"></p>
     <span class="save" id="save">Chargement…</span>
+    <button class="btn sm" data-a="ciel" style="margin-top:12px">Voir mon ciel</button>
   </div>
   <div class="arch" id="scene"></div>
 </header>
@@ -322,7 +334,7 @@ function DEF(){return{v:1,
  papier:[],
  rdv:[],regles:[],likes:[],dislikes:[],recettes:[],
  frigo:{frigo:[],placard:[],congel:[],fruits:[]},meal:null,meteo:null,dossier:[],capsule:{},todo:{},habits:[{id:'h1',t:'Faire mon lit'},{id:'h2',t:'Me laver'},{id:'h3',t:'Boire mon smoothie'},{id:'h4',t:'10 minutes dehors'},{id:'h5',t:'Thé du soir'}],wheel:{},wheelHist:[],garden:[],
- nextWrite:'',chats:{},seances:[],sport:{niv:1},soir:{cible:'22:30',faits:[]},voix:true,profil:'',restart:'',start:key(new Date())}}
+ nextWrite:'',chats:{},seances:[],sport:{niv:1},soir:{cible:'22:30',faits:[]},voix:true,profil:'',restart:'',start:key(new Date()),voeux:[],fond:{},arbre:{j:{}}}}
 
 /* ?essai=1 : une copie d'essai séparée, pour tester sans toucher aux vraies données */
 const ESSAI=/[?&]essai=1/.test(location.search),LSK=ESSAI?'planner-essai':'planner-o';
@@ -1102,6 +1114,7 @@ function render(){
  $('#ssheet')?.remove();if(sea)document.body.insertAdjacentHTML('beforeend',seaSheet());
  if(dict)document.querySelectorAll('.mic').forEach(m=>m.hidden=false);
  const c=$('#chat');if(c)c.scrollTop=1e9;
+ fondMaj();
 }
 
 /* ---------- actions ---------- */
@@ -1145,6 +1158,7 @@ document.addEventListener('click',e=>{
  habadd(){const v=$('#habIn').value.trim();if(v)st.habits.push({id:uid(),t:v})},
  habdel(){st.habits=st.habits.filter(h=>h.id!==id)},
  peek(){toast('Patience… 🤫');return 'x'},
+ ciel(){fondCiel(true);return 'x'},
  openletter(){L(key(new Date())).letter=true;setTimeout(confetti,50)},
  gym(){const l=L(k);l.gym=!l.gym},
  restart(){st.restart=key(new Date());toast('C\'est reparti ! Nouvelle série dès aujourd\'hui 💪')},
@@ -1170,7 +1184,7 @@ document.addEventListener('click',e=>{
  delregle(){st.regles=st.regles.filter(x=>x!==b.dataset.d)},
  addrdv(){const t=$('#rdvT').value.trim(),d=$('#rdvD').value;if(!t||!d){toast('Mets un nom et une date');return 'x'}st.rdv.push({id:uid(),t,date:d,h:$('#rdvH').value})},
  delrdv(){st.rdv=st.rdv.filter(x=>x.id!==id)},
- ecrit(){const l=L(key(new Date()));l.ecrit=l.ecrit===b.dataset.v?'':b.dataset.v;if(l.ecrit)toast('Séance d\'écriture notée ✍️')},
+ ecrit(){const l=L(key(new Date()));l.ecrit=l.ecrit===b.dataset.v?'':b.dataset.v;if(l.ecrit){toast('Séance d\'écriture notée ✍️');fondFx('lucioles')}},
  pap(){const p=st.papier.find(x=>x.id===id);p.ok=!p.ok;if(p.ok)toast('Une démarche de moins !')},
  delpap(){st.papier=st.papier.filter(x=>x.id!==id)},
  addpap(){const v=$('#papIn').value.trim();if(v)st.papier.push({id:uid(),t:v,ok:0})},
@@ -1382,6 +1396,29 @@ function verrouEcran(){
  });
 }
 
+/* ---------- fond vivant (fond.html, dans un cadre derrière le planner) ---------- */
+const pretCb=[];let fondSig='';
+const fondW=()=>{try{return $('#fond').contentWindow.fond||null}catch(e){return null}};
+function fondCiel(on){const f=$('#fond');f.classList.toggle('ciel',!!on);f.setAttribute('aria-hidden',on?'false':'true');f.tabIndex=on?0:-1;const w=fondW();if(w)w.ciel(!!on);if(on)try{f.focus()}catch(e){}}
+function fondFx(x){const w=fondW();if(w)try{w.effet(x)}catch(e){}}
+// les petites choses faites dans la journée : missions, liste du jour, habitudes
+function nbFait(k){const l=st.log[k]||{};let n=(st.todo[k]||[]).filter(x=>x.done).length+Object.values(l.hab||{}).filter(Boolean).length;try{n+=items(k).filter(x=>x.done).length}catch(e){}return n}
+// l'arbre garde le plus haut de chaque jour : il ne rapetisse jamais
+function arbreData(){if(!st.arbre||!st.arbre.j)st.arbre={j:{}};const a=st.arbre,t=key(new Date());
+ new Set([...Object.keys(st.log),...Object.keys(st.todo)]).forEach(k=>{if(k>='2027-01-01'&&k<=t){const n=nbFait(k);if(n>(a.j[k]||0))a.j[k]=n}});
+ let pts=0,mp=0;const m=t.slice(0,7);for(const k in a.j){pts+=a.j[k];if(k.startsWith(m))mp+=a.j[k]}
+ return{pts,fleurs:0,moisPts:mp,mois:new Date().toLocaleDateString('fr-FR',{month:'long'})}}
+function fondMaj(){if(!loaded)return;const d=arbreData(),s=d.pts+'|'+d.moisPts+'|'+d.mois;if(s!==fondSig){if(fondSig)save();fondSig=s;const w=fondW();if(w)try{w.arbre()}catch(e){}}}
+window.fondPlanner={arbre:arbreData,ciel:fondCiel,
+ quandPret(cb){loaded?cb():pretCb.push(cb)},
+ garderVoeu(t){st.voeux=st.voeux||[];if(!st.voeux.some(v=>v.t===t))st.voeux.push({t,d:key(new Date())});save()},
+ store:{get:k=>(st.fond||{})[k],set:(k,v)=>{st.fond=st.fond||{};st.fond[k]=v;save()}},
+ lettreTexte(){const m=bdayCard.toString().match(/const letter=`([\s\S]*?)`;/),age=new Date().getFullYear()-2005;return m?m[1].replace(/\$\{age\}/g,age):''},
+ ouvert(){L(key(new Date())).letter=true;save();render()},
+ missions(){const l=L(key(new Date()));return{liste:BDM,faits:l.bdm||[],cocher(i,on){const l=L(key(new Date()));l.bdm=l.bdm||[];l.bdm=on?[...new Set([...l.bdm,i])]:l.bdm.filter(x=>x!==i);save()}}},
+ capsule:{lire:y=>(st.capsule||{})[y]||'',ecrire:(y,x)=>{st.capsule=st.capsule||{};st.capsule[y]=x;save()}}};
+{const f=$('#fond'),j=new URLSearchParams(location.search).get('jour');f.addEventListener('load',()=>{document.body.classList.add('vivant');setTimeout(()=>f.classList.add('pret'),300);fondSig=''});f.src='fond.html'+(j?'?jour='+encodeURIComponent(j):'')}
+
 /* ---------- appli installable et hors ligne ---------- */
 if('serviceWorker' in navigator&&/^https:|^http:\/\/localhost/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
@@ -1406,6 +1443,7 @@ setInterval(()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(docum
   }
   loaded=true;status(CR.v?'Protégé par ton code ✓':'Tout est enregistré sur cet appareil ✓');render();
  }catch(e){status('Gardé dans le petit tiroir de secours')}
+ pretCb.splice(0).forEach(f=>{try{f()}catch(e){}});
  /* 2. coachs et dictée de claude.ai (remplacés à une prochaine étape) */
  const c=window.claude;if(!c||!c.use)return;
  c.use('sample').then(s=>{sample=s;if(tab==='coach')render()}).catch(()=>{});
