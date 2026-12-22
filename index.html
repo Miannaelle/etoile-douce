@@ -186,6 +186,43 @@ nav button.on{color:var(--acc);background:var(--chip)}
 .jr-dev{animation:jrdev 4s ease-out}
 @keyframes jrdev{0%{filter:brightness(.05) saturate(0)}40%{filter:brightness(.6) saturate(.4)}100%{filter:none}}
 .jr-polaroid input{width:100%;margin-top:6px;border:0;background:none;text-align:center;font:500 22px Caveat,cursive;color:#2e2236;padding:4px}
+/* Ma journée : mise en page de la maquette 3 */
+.jr2{display:grid;gap:20px 26px;grid-template-columns:minmax(0,500px) minmax(0,1fr);grid-template-areas:"tete tete" "liste droite";align-items:start;margin-top:14px}
+.jr2 .card{margin:0}
+.jr2-tete{grid-area:tete;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.jr2-titre{padding:14px 22px}
+.jr2-chap{margin:0;font:500 26px/1 Caveat,cursive;color:#8a3f5c}
+.jr2-h{margin:4px 0 0;font:400 42px/1 Fraunces,serif}
+.jr2-moments{display:flex;gap:6px;padding:5px;border-radius:999px}
+.jr2-moments button{min-height:44px;padding:10px 18px;border:0;border-radius:999px;font:500 17px Jost,sans-serif;background:transparent;color:#2e2236;cursor:pointer}
+.jr2-moments button.on{background:#2e2236;color:#fff8f2}
+.jr2-liste{grid-area:liste;padding:24px 26px}
+.jr2-ltete{display:flex;align-items:center;gap:18px}
+.jr2-mom{margin:0;font:400 29px/1.1 Fraunces,serif}
+.jr2-rows{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.jr2-row{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:12px 14px;border:1px solid rgba(255,255,255,.8);border-radius:16px;background:rgba(255,255,255,.35);text-align:left;font:400 18px Jost,sans-serif;color:#2e2236;cursor:pointer}
+.jr2-row:hover{background:rgba(255,255,255,.5)}
+.jr2-box{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:16px;font-weight:600}
+.jr2-row.fait .jr2-txt{color:#6f6274;text-decoration:line-through}
+.jr2-chip{margin-left:auto;font-size:16px;font-weight:500;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.jr2-cheer{margin:18px 0 0;font:500 27px/1.1 Caveat,cursive;color:#8a3f5c;text-align:center}
+.jr2-droite{grid-area:droite;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.jr2-large{grid-column:1/3}
+.jr2-ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.jr2-t{margin:0;font:400 23px/1.15 Fraunces,serif}
+.jr2-cap{margin:0;font:600 16px Jost,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8a3f5c}
+.jr2-lueur{position:absolute;inset:0;pointer-events:none;opacity:.5}
+.jr2-coach{display:flex;flex-direction:column;align-items:center;text-align:center}
+.jr2-rond{position:relative;margin-top:8px;width:120px;height:120px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center}
+.jr2-rond svg{position:absolute;inset:0}
+.jr2-rond span{position:relative;font:500 17px Jost,sans-serif;color:#2e2236}
+.jr2-arc.va{animation:jrfill 10s linear forwards}
+@keyframes jrfill{from{stroke-dashoffset:314}to{stroke-dashoffset:0}}
+.jr2 .jr-instax h2,.jr2 .jr-instax .jr2-cap{align-self:center}
+.jr2 .jr-instax .jr-polaroid{width:160px}
+.jr-suite{margin:34px 4px 0;font:500 26px/1 Caveat,cursive;color:#fff2f6;text-shadow:0 2px 8px rgba(20,10,40,.6)}
+@media (max-width:1100px){.jr2{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "liste" "droite"}.jr2-droite{grid-template-columns:minmax(0,1fr)}.jr2-large{grid-column:auto}.jr2-h{font-size:36px}.jr2-liste{padding:20px 16px}.jr2-chip{display:none}}
+@media (prefers-reduced-motion: reduce){.jr2-arc.va{animation:none;stroke-dashoffset:0}}
 /* Mon univers (maquette 2) */
 .ac-liens{display:flex;gap:8px;flex-wrap:wrap}
 .un{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"tete tete" "tuiles fiche";gap:18px;align-items:start}
@@ -715,6 +752,8 @@ function vToday(){
  ${hard?`<section class="card soft" style="margin-top:14px"><h2>Journée douce</h2><p class="muted">Aujourd'hui on fait simple. Une seule de ces mini-missions, c'est déjà gagné.</p>
  ${HARD.map((t,i)=>`<label class="chk"><input type="checkbox" data-a="hardt" data-i="${i}" ${(l.hardDone||[]).includes(i)?'checked':''}>${t}</label>`).join('')}
  <button class="btn sm" data-a="hardoff">Ça va mieux, je reviens à ma journée</button></section>`:''}
+ ${jrHaut(k,l,it)}
+ <p class="jr-suite">Organiser ma journée</p>
  <div class="grid">
  ${listCard(k)}
  ${meteoCard()}
@@ -728,16 +767,9 @@ function vToday(){
  <div class="row" style="margin-top:8px"><button class="btn p" data-a="tellgo" ${busy?'disabled':''}>${busy?'Je réfléchis…':'Envoyer'}</button></div>
  <div id="propbox">${propBox()}</div></section>
 
- <section class="card"><h2 style="font-size:22px">Mon humeur</h2><p class="muted">Comment tu te sens aujourd'hui ?</p>
- <div class="jr-humeurs">${JR_HUM.map((m,i)=>`<button data-a="mood" data-i="${i+1}" class="${l.mood===i+1?'on':''}" aria-pressed="${l.mood===i+1}"><span class="jr-orb" style="background:radial-gradient(circle at 35% 30%,#fff,${m[0]} 55%);box-shadow:0 4px 10px -2px ${m[0]}"></span>${m[1]}</button>`).join('')}</div>
- <p class="jr-conseil">${l.mood?JR_HUM[l.mood-1][2]:'Choisis, et tes coachs adaptent ta journée.'}</p>
- <p class="muted" style="margin-top:14px">Mon truc positif du jour</p><textarea id="posi" placeholder="Même petit : j'ai fait mon exo, quelqu'un m'a fait rire…">${esc(l.pos||'')}</textarea></section>
-
- ${jrInstax(k,l)}
+ <section class="card"><h2 style="font-size:22px">Mon truc positif du jour</h2><textarea id="posi" placeholder="Même petit : j'ai fait mon exo, quelqu'un m'a fait rire…">${esc(l.pos||'')}</textarea></section>
 
  <section class="card"><h2 style="font-size:22px">Mon corps</h2>
- <p class="muted">Eau : ${l.eau||0} verre${(l.eau||0)>1?'s':''} sur 8</p>
- <div class="jr-eau">${Array.from({length:8},(_,i)=>{const on=(l.eau||0)>i;return`<button data-a="eau" data-i="${i+1}" class="${on?'on':''}" aria-label="${i+1} verre${i?'s':''}" aria-pressed="${on}"><svg viewBox="0 0 60 60" width="100%" height="100%" style="${on?'filter:drop-shadow(0 5px 7px rgba(40,20,60,.35))':''}${on&&i===(l.eau||0)-1?';animation:jrpop .4s ease-out':''}"><path d="${JR_ET[0]}" fill="${on?['#ffd1dc','#ffe7a3','#cfe0ff','#d4f5df'][i%4]:'rgba(255,255,255,.45)'}"/><path d="${JR_ET[1]}" fill="${on?['#f2789a','#e8a93b','#6f8fe6','#4fb07e'][i%4]:'rgba(255,255,255,.25)'}"/><path d="${JR_ET[2]}" fill="none" stroke="${on?'rgba(255,255,255,.6)':'rgba(42,31,51,.3)'}" stroke-width="1" stroke-linejoin="round"/></svg></button>`}).join('')}</div>
  ${[['smoo','Smoothie du matin'],['dehors','10 minutes dehors'],['the','Thé ou tisane du soir'],['mag','Magnésium']].map(([f,t])=>`<label class="chk"><input type="checkbox" data-a="flag" data-f="${f}" ${l[f]?'checked':''}>${t}</label>`).join('')}
  <label class="chk"><input type="checkbox" data-a="flag" data-f="gua" ${l.gua?'checked':''}>Guarana / brûleur</label>
  ${h>=12?'<div class="warn">Il est plus de midi : on évite le guarana, sinon il t\'empêche de dormir.</div>':'<div class="warn">Seulement le matin. Demande à ton pharmacien si c\'est ok pour toi.</div>'}</section>
@@ -749,6 +781,42 @@ function vToday(){
  ${h>=21||h<5?'<div class="warn">C\'est l\'heure de ralentir : thé, musique douce, et le téléphone de côté.</div>':''}</section>
 
  <section class="card"><h2 style="font-size:22px">Mon jardin</h2>${gardenList()}</section>
+ </div>`;
+}
+/* Ma journée : le haut de la page, comme la maquette */
+let jrMo=null;
+const JR_MOM=['Ce matin','Cet après-midi','Ce soir'];
+const jrMoDe=(q,hh)=>q?(q==='soir'?2:q==='après-midi'?1:0):(hh?(+hh.slice(0,2)<12?0:+hh.slice(0,2)<18?1:2):0);
+function jrHaut(k,l,it){
+ const d=new Date();if(jrMo===null)jrMo=d.getHours()<12?0:d.getHours()<18?1:2;
+ const nj=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+ const jour=d.toLocaleDateString('fr-FR',{weekday:'long'}),dm=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+ const td=(st.todo[k]||[]).filter(x=>jrMoDe(x.q||'matin')===jrMo).map(x=>{const c=CC[x.coach]||CC.maison;return{t:x.t,done:x.done,a:'tdtick',id:x.id,col:c[1],lab:x.coach?c[0]:'Pour moi'}});
+ const mi=it.filter(x=>!x.cancel&&!x.moved&&jrMoDe('',x.h)===jrMo).map(x=>{const c=CATS[x.c]||CATS.moi;return{t:x.t+(x.h?' · '+x.h:''),done:x.done,a:'tick',id:x.id,col:c[1],lab:c[0]}});
+ const rows=mi.concat(td),n=rows.filter(r=>r.done).length,tot=rows.length;
+ const sp=id=>id===jrTick?[[-26,-22],[24,-26],[30,14],[-22,22],[0,-34],[-34,0]].map((v,i)=>`<span class="jr-spark" style="left:30px;top:26px;background:${['#e9b45f','#e0899a','#8fa6d6'][i%3]};--x:${v[0]}px;--y:${v[1]}px"></span>`).join(''):'';
+ const ex=l.coachEx||0,mo=l.mood?JR_HUM[l.mood-1][0]:JR_HUM[2][0];
+ return `<div class="jr2">
+ <div class="jr2-tete"><div class="card jr2-titre"><p class="jr2-chap">Chapitre ${['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][d.getMonth()]}, page ${nj}</p><h2 class="jr2-h">${jour[0].toUpperCase()+jour.slice(1)} <i>${dm}</i></h2></div>
+ <div class="card jr2-moments" role="group" aria-label="Moment de la journée">${['Matin','Après-midi','Soir'].map((m,i)=>`<button data-a="jrmo" data-i="${i}" class="${i===jrMo?'on':''}" aria-pressed="${i===jrMo}">${m}</button>`).join('')}</div></div>
+ <section class="card jr2-liste">
+  <div class="jr2-ltete"><svg viewBox="0 0 110 110" width="92" height="92" role="img" aria-label="${n} sur ${tot} faites"><circle cx="55" cy="55" r="46" fill="none" stroke="rgba(46,34,54,.1)" stroke-width="10"/><circle cx="55" cy="55" r="46" fill="none" stroke="#e0899a" stroke-width="10" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="${tot?Math.round(289*(1-n/tot)):289}" transform="rotate(-90 55 55)" style="transition:stroke-dashoffset .6s"/><text x="55" y="63" text-anchor="middle" font-family="Fraunces" font-size="25" fill="#2e2236">${n}/${tot}</text></svg>
+  <div><p class="jr2-mom">${JR_MOM[jrMo]}</p><p class="muted" style="margin:2px 0 0">Préparé par tes coachs · touche pour cocher</p></div></div>
+  <div class="jr2-rows">${rows.length?rows.map(r=>`<button class="jr2-row${r.done?' fait':''}" data-a="${r.a}" data-id="${r.id}" data-k="${k}" aria-pressed="${r.done}"><span class="jr2-box" style="border:2px solid ${r.col};background:${r.done?r.col:'transparent'}"><span style="${r.done?(r.id===jrTick?'animation:jrpop .4s ease-out':''):'opacity:0'}">✓</span></span>${sp(r.id)}<span class="jr2-txt">${esc(r.t)}</span><span class="jr2-chip" style="background:${r.col}55">${esc(r.lab)}</span></button>`).join(''):`<p class="muted">Rien de prévu ${['ce matin','cet après-midi','ce soir'][jrMo]}. Ajoute une chose plus bas, ou demande à tes coachs de préparer ta journée.</p>`}</div>
+  ${tot?`<p class="jr2-cheer">${n===tot?'Page terminée, je suis fière de toi !':n===0?'On commence par la plus petite ?':'Encore '+(tot-n)+', tu avances bien.'}</p>`:''}
+ </section>
+ <div class="jr2-droite">
+  <div class="card jr2-large"><div class="jr2-ct"><p class="jr2-t">Mon eau</p><p class="muted" style="margin:0">${l.eau||0} étoile${(l.eau||0)>1?'s':''} sur 8 · une par verre</p></div>
+  <div class="jr-eau">${Array.from({length:8},(_,i)=>{const on=(l.eau||0)>i;return`<button data-a="eau" data-i="${i+1}" class="${on?'on':''}" aria-label="${i+1} verre${i?'s':''}" aria-pressed="${on}"><svg viewBox="0 0 60 60" width="100%" height="100%" style="${on?'filter:drop-shadow(0 5px 7px rgba(40,20,60,.35))':''}${on&&i===(l.eau||0)-1?';animation:jrpop .4s ease-out':''}"><path d="${JR_ET[0]}" fill="${on?['#ffd1dc','#ffe7a3','#cfe0ff','#d4f5df'][i%4]:'rgba(255,255,255,.45)'}"/><path d="${JR_ET[1]}" fill="${on?['#f2789a','#e8a93b','#6f8fe6','#4fb07e'][i%4]:'rgba(255,255,255,.25)'}"/><path d="${JR_ET[2]}" fill="none" stroke="${on?'rgba(255,255,255,.6)':'rgba(42,31,51,.3)'}" stroke-width="1" stroke-linejoin="round"/></svg></button>`}).join('')}</div></div>
+  <div class="card jr2-large" style="position:relative;overflow:hidden"><div class="jr2-lueur" aria-hidden="true" style="background:radial-gradient(circle at 85% 20%,${mo},transparent 60%)"></div><div style="position:relative">
+   <p class="jr2-t">Comment je me sens</p>
+   <div class="jr-humeurs">${JR_HUM.map((m,i)=>`<button data-a="mood" data-i="${i+1}" class="${l.mood===i+1?'on':''}" aria-pressed="${l.mood===i+1}"><span class="jr-orb" style="background:radial-gradient(circle at 35% 30%,#fff,${m[0]} 55%);box-shadow:0 4px 10px -2px ${m[0]}"></span>${m[1]}</button>`).join('')}</div>
+   <p class="jr-conseil">${l.mood?JR_HUM[l.mood-1][2]:'Choisis, et tes coachs adaptent ta journée.'}</p></div></div>
+  <div class="card jr2-coach"><p class="jr2-cap">Avec mon coach</p><p class="jr2-t" style="font-size:20px;margin-top:4px">Bascule du bassin</p>
+   <button class="jr2-rond" data-a="jrex" aria-label="${['Commencer l’exercice','Exercice en cours','Exercice terminé'][ex]}"><svg viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="50" fill="rgba(255,255,255,.55)" stroke="rgba(46,34,54,.1)" stroke-width="8"/><circle class="jr2-arc${ex===1?' va':''}" cx="60" cy="60" r="50" fill="none" stroke="#8fa6d6" stroke-width="8" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="${ex===2?0:314}" transform="rotate(-90 60 60)"/></svg><span>${['Commencer','Respire…','Bravo ✓'][ex]}</span></button>
+   <p class="muted" style="margin:8px 0 0">${['10 fois, je compte avec toi','Inspire, bascule, expire','Tu me dis comment tu te sens ?'][ex]}</p></div>
+  ${jrInstax(k,l)}
+ </div>
  </div>`;
 }
 function propBox(){
@@ -781,7 +849,7 @@ const jrPhotos={};let jrDevNow=false;
 function jrPhotoCharge(k){if(k in jrPhotos||!IDB.db)return;jrPhotos[k]=null;IDB.get('photo-'+k).then(async v=>{if(!v)return;if(v.enc){if(!CR.dk)return;v=await dechiffrer(v)}jrPhotos[k]=v.img||null;if(jrPhotos[k]&&tab==='today')render()}).catch(()=>{})}
 function jrInstax(k,l){jrPhotoCharge(k);const img=jrPhotos[k],dev=jrDevNow;jrDevNow=false;
  const choix=t=>`<label class="${t?'btn sm':'jr-noir jr-choisir'}">${t||'Choisir une photo'}<input type="file" id="jrPhoto" accept="image/*" hidden></label>`;
- return `<section class="card jr-instax"><h2 style="font-size:22px">Mon Instax du jour</h2>
+ return `<section class="card jr-instax"><p class="jr2-cap">Mon Instax du jour</p>
  <div class="jr-polaroid">${img?(l.dev?`<img src="${img}" alt="Ma photo du jour${l.leg?' : '+esc(l.leg):''}" class="${dev?'jr-dev':''}">`:`<button class="jr-noir" data-a="jrdev">Touche pour développer</button>`):choix('')}
  <input id="jrLeg" aria-label="Légende de ma photo" placeholder="Une légende…" value="${esc(l.leg||'')}"></div>
  <p class="muted">${img?(l.dev?'Ton souvenir est développé ✦':'Ta photo attend d’être développée'):'Un moment de ta journée, en photo.'}</p>${img?choix('Changer de photo'):''}</section>`}
@@ -1654,6 +1722,8 @@ document.addEventListener('click',e=>{
  unsel(){unSel=+b.dataset.i;render();if(innerWidth<900)$('.un-fiche')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return 'x'},
  untodo(){const l=L(key(new Date()));l.univ=l.univ||{};const d=l.univ[unSel]=l.univ[unSel]||[],i=+b.dataset.i;if(d.includes(i))l.univ[unSel]=d.filter(x=>x!==i);else{d.push(i);toast(['Bravo ! 🎉','Une de plus ✓','Fière de toi !'][Math.floor(Math.random()*3)])}},
  unlien(){const t=b.dataset.t;if(t.startsWith('coach:')){coach=t.slice(6);tab='coach'}else tab=t;try{history.replaceState(null,'','#'+tab)}catch(_){}scrollTo(0,0)},
+ jrmo(){jrMo=+b.dataset.i;return render(),'x'},
+ jrex(){const l=L(key(new Date()));l.coachEx=((l.coachEx||0)+1)%3;if(l.coachEx===2)toast('Bravo, exercice fait ✓')},
  jrdev(){L(key(new Date())).dev=true;jrDevNow=true},
  acmois(){acMois=+b.dataset.i},
  acmot(){acMot++},
