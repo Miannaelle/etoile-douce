@@ -1527,7 +1527,7 @@ function bilan(){
 }
 
 /* ---------- ACCUEIL (maquette 1) ---------- */
-const AC_MOIS=[['Janvier','Jan','#f2777f','Mes 22 ans'],['Février','Fév','#ec6f9e','Douceur'],['Mars','Mar','#c27ad8','Oser'],['Avril','Avr','#8e86e6','Fleurir'],['Mai','Mai','#5fa8e8','Respirer'],['Juin','Juin','#3fb7b2','Écrire'],['Juillet','Juil','#4fb87e','Lumière'],['Août','Août','#9cbc4a','Savourer'],['Septembre','Sept','#e0b13c','Recommencer'],['Octobre','Oct','#ec9440','Voyager'],['Novembre','Nov','#e2704f','Cocon'],['Décembre','Déc','#b4566e','Briller']];
+const AC_MOIS=[['Janvier','Jan','#f2777f','Mes 22 ans'],['Février','Fév','#ec6f9e','Douceur'],['Mars','Mar','#c27ad8','Oser'],['Avril','Avr','#8e86e6','Fleurir'],['Mai','Mai','#5fa8e8','Voyager'],['Juin','Juin','#3fb7b2','Écrire'],['Juillet','Juil','#4fb87e','Lumière'],['Août','Août','#9cbc4a','Savourer'],['Septembre','Sept','#e0b13c','Recommencer'],['Octobre','Oct','#ec9440','Respirer'],['Novembre','Nov','#e2704f','Cocon'],['Décembre','Déc','#b4566e','Briller']];
 const AC_MOTS=['Une page à la fois, et l’histoire avance.','Tu as le droit d’aller doucement.','Ce que tu commences aujourd’hui comptera en 2027.','Ta voix compte, même en silence.','Petit pas, vrai pas.','Tu es l’autrice de ton année.','Ce qui est fait est fait, et c’est déjà beaucoup.','Doucement, mais vraiment.'];
 const AC_EMO=[['Joie','#ffe7a3','#e8a93b'],['Douceur','#ffd1dc','#f2789a'],['Fierté','#ead8ff','#9d72e0'],['Calme','#cfe0ff','#6f8fe6'],['Espoir','#d4f5df','#4fb07e']];
 let acMois=null,acMot=0,acCoach='moral',acEmo=0,acNouv=false;
@@ -1580,12 +1580,12 @@ function vAccueil(){
 const UN_CAT=['Tout','Prendre soin','Créer','Apprendre','Organiser'];
 // [icône, nom, couleur, catégorie, description, objectif, à faire aujourd'hui, mot du coach, page liée]
 const UN=[
- ['€','Budget','#4fb87e',4,'Mes dépenses, ma cagnotte pour octobre et mes petites victoires d’argent.','objectif cagnotte d’octobre',['Noter la dépense du jour','Regarder ma cagnotte'],'Coach budget : chaque euro mis de côté te rapproche d’octobre.',''],
+ ['€','Budget','#4fb87e',4,'Mes dépenses, ma cagnotte pour mon voyage de mai et mes petites victoires d’argent.','objectif cagnotte de mai',['Noter la dépense du jour','Regarder ma cagnotte'],'Coach budget : chaque euro mis de côté te rapproche de ton voyage en France.',''],
  ['❦','Lectures','#c27ad8',3,'Ma pile à lire, mes citations préférées et les livres finis de l’année.','12 livres en 2027',['Lire 20 pages','Noter une citation'],'Une citation qui t’a touchée ? Garde-la ici.',''],
  ['▶','Documentaires','#5fa8e8',3,'Les documentaires à voir, ce que j’en retiens, et ce qui m’a appris quelque chose.','24 documentaires en 2027',['Choisir celui de ce soir','Noter 3 choses apprises'],'Ce soir, un documentaire sur l’océan ?',''],
  ['❝','Éloquence','#ec6f9e',3,'M’entraîner à parler avec assurance : lecture à voix haute, mots nouveaux, petits défis.','1 défi par semaine',['Lire une page à voix haute','Apprendre un mot nouveau'],'Ta voix compte. On s’entraîne 5 minutes ?',''],
  ['↯','Sport maison','#ef8b2c',1,'Des séances douces dans ma chambre avec mon élastique, adaptées à mes jambes.','1 séance par semaine',['Bascule du bassin, 10 fois','Pont fessier, 10 fois'],'Doucement mais sûrement. On le fait ensemble ?','coach:sport'],
- ['✈','Voyage','#3fb7b2',4,'Mon voyage d’octobre : le dossier, les dates, la valise, et les rêves d’ailleurs.','partir en octobre 2027',['Vérifier mon dossier LADOM','Une idée de visite'],'Plus que quelques étapes avant de décoller.',''],
+ ['✈','Voyage','#3fb7b2',4,'Mon voyage en France fin mai, avec Corsair : le dossier, les dates, la valise, et les rêves d’ailleurs.','partir en France fin mai 2027',['Vérifier mon dossier LADOM','Une idée de visite'],'Plus que quelques étapes avant de décoller.',''],
  ['✧','Skincare','#f2777f',1,'Mes routines visage, cheveux et corps, avec mes soins faits maison.','routine 5 soirs sur 7',['Nettoyer et hydrater','Masque cheveux'],'Ce soir, chantilly de karité ?',''],
  ['✎','Écriture','#9d72e0',2,'Mon livre, mes histoires pour mes amies, et mes lecteurs qui attendent la suite.','La Sélectionnée muette finie',['Écrire 300 mots','Relire hier'],'Tes lecteurs attendent le chapitre 8.','proj'],
  ['◈','Coloriage et puzzles','#e0b13c',2,'Mes moments calmes : coloriages, vrais puzzles, et pliage d’étoiles.','un puzzle par mois',['20 min de coloriage','Le bord du puzzle'],'Un moment pour toi, sans écran.',''],
@@ -1631,7 +1631,7 @@ const AN_G=[
  {tome:'Tome I',nom:'Finir mon livre',c1:'#e3a3ff',c2:'#8e5ce0',e:['Relire les chapitres 1 à 10','Réécrire le chapitre 8','Écrire jusqu’au chapitre 20','Faire lire à Marie-Léa','Envoyer à 3 éditeurs'],q:['janv.','févr.','mai','juil.','sept.']},
  {tome:'Tome II',nom:'Mon chez-moi au Robert',c1:'#ffb0a0',c2:'#e0457b',e:['Demande de logement envoyée','Rendez-vous au CCAS','Certificat médical','Renouveler la demande','Recevoir mes clés'],q:['déc.','janv.','janv.','déc.','?']},
  {tome:'Tome III',nom:'Prendre soin de moi',c1:'#a6f0c6',c2:'#2fa77a',e:['Retrouver un kiné','Bilan sanguin','Sport une fois par semaine','Coucher avant minuit'],q:['janv.','févr.','mars','avr.']},
- {tome:'Tome IV',nom:'Le voyage d’octobre',c1:'#a9d2ff',c2:'#4f6fe0',e:['Dossier LADOM','Choisir les dates','Mettre de côté chaque mois','Préparer la valise'],q:['août','juin','chaque mois','oct.']},
+ {tome:'Tome IV',nom:'Le voyage en France',c1:'#a9d2ff',c2:'#4f6fe0',e:['Dossier LADOM','Choisir les dates','Mettre de côté chaque mois','Préparer la valise'],q:['mars','février','chaque mois','mai']},
  {tome:'Tome V',nom:'Ma cagnotte et mon budget',c1:'#ffe29a',c2:'#ef8b2c',e:['Noter mes dépenses une semaine','Fixer mon objectif','Mettre de côté 3 mois de suite','Atteindre la moitié'],q:['janv.','janv.','avr.','juil.']}];
 const AN_C={j:['#e9b45f','Belle semaine'],c:['#f7c6cf','Semaine douce'],d:['#8fa6d6','Semaine difficile']},AN_ORD=['j','c','d',''];
 let anSel=0,anW=-1;
