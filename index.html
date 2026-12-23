@@ -264,6 +264,27 @@ body:not(.bday):not(.p-accueil) .hero{display:none}
 .un-todo{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin:0 0 8px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.5);font:500 17px Jost,sans-serif;color:#2e2236;text-align:left;cursor:pointer}
 .un-todo.fait .un-txt{text-decoration:line-through;opacity:.6}
 .un-rond{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;font-size:16px}
+.un-fiche.long{position:relative;top:0}
+.vy{margin-top:18px;padding-top:16px;border-top:1px solid rgba(46,34,54,.1)}
+.vy-compte{margin:0;padding:12px 16px;border-radius:16px;background:rgba(63,183,178,.14);font:500 18px Jost,sans-serif;color:#2e2236}
+.vy-compte b{font:600 22px Fraunces,serif;color:#1f7f7b}
+.vy-cag{display:flex;align-items:center;gap:16px}
+.vy-gros{margin:0;font:600 24px Fraunces,serif;color:#2e2236}.vy-gros span{font:500 17px Jost,sans-serif;color:#6b5a72}
+.vy-txt,.vy-mois{margin:6px 0 0;font:400 17px/1.4 Jost,sans-serif;color:#3d2f45}
+.vy-mois{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.55)}
+.vy-plus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vy-plus button{min-height:52px;border-radius:14px;border:1px solid rgba(63,183,178,.5);background:rgba(255,255,255,.65);font:600 18px Jost,sans-serif;color:#1f7f7b;cursor:pointer}
+.vy-plus button:active{transform:scale(.96)}
+.vy-autre{display:flex;gap:8px;margin-top:8px}
+.vy-autre input,.vy-lab input{flex:1;min-width:0;min-height:50px;padding:10px 14px;border-radius:14px;border:1px solid rgba(46,34,54,.2);background:rgba(255,255,255,.8);font:500 17px Jost,sans-serif;color:#2e2236}
+.vy-regl{display:grid;gap:12px}
+.vy-lab{display:grid;gap:4px;font:600 17px Jost,sans-serif;color:#2e2236}.vy-lab span{font:400 16px Jost,sans-serif;color:#6b5a72}
+.vy-hist{list-style:none;margin:10px 0 0;padding:0}.vy-hist li{display:flex;justify-content:space-between;padding:6px 2px;font:400 17px Jost,sans-serif;color:#3d2f45;border-bottom:1px dashed rgba(46,34,54,.12)}
+.vy-pied{margin:12px 0 0;font:400 16px Jost,sans-serif;color:#6b5a72}
+.vy-lien{border:0;background:none;padding:6px 0;min-height:44px;font:500 16px Jost,sans-serif;color:#8a3f5c;text-decoration:underline;cursor:pointer}
+.vy-plus button{white-space:nowrap}
+@media (max-width:520px){.vy-plus{grid-template-columns:repeat(2,minmax(0,1fr))}.vy-cag{gap:12px}.vy-cag svg{width:74px;height:74px}.vy-gros span{display:block}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .un-coach{margin:14px 0 12px;font:500 23px/1.2 Caveat,cursive;color:#8a3f5c}
 @media (max-width:1100px){.un-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.un{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "pages" "fiche" "tuiles"}.un-fiche{position:relative;top:0}.un-tuiles{grid-template-columns:repeat(2,minmax(0,1fr))}.un-titre{font-size:38px}}
@@ -914,7 +935,8 @@ const PL_REG=[
  [/ecrire|livre|chapitre|ecriture/,'Écrire une page du livre','moral',2],
  [/menage|poussiere|aspirateur|sol\b/,'Ménage : une seule pièce, 15 minutes','maison',2],
  [/poubelle/,'Sortir la poubelle','maison',2],
- [/plante|jardin|arroser/,'Arroser menthe et gardénias','maison',2]];
+ [/plante|jardin|arroser/,'Arroser menthe et gardénias','maison',2],
+ [/voyage|cagnotte|corsair|economi|mettre de cote|argent/,'Mettre un peu de côté pour mon voyage en France','moi',2]];
 function planLocal(q){
  const t=new Date(),h=t.getHours(),k=key(t),s=sansAcc(q);
  const fatig=/fatigu|epuis|creve|pas la force|pas d'energie|malade|mal (a|au|aux)|douleur|vidée|videe|pas bien/.test(s),forme=/en forme|motivee|pleine d'energie|ca va bien|super/.test(s);
@@ -1576,6 +1598,43 @@ function vAccueil(){
  </div></div>`;
 }
 
+/* ---------- MON VOYAGE : cagnotte et préparation ---------- */
+const vyD=()=>{st.voyage=st.voyage||{but:0,depart:'',verse:[],prep:[]};const v=st.voyage;v.verse=v.verse||[];v.prep=v.prep||[];return v};
+const vyEur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR')+' €';
+const vyNum=s=>{const n=parseFloat(String(s||'').replace(/[\s€]/g,'').replace(',','.'));return isFinite(n)?n:NaN};
+const VY_PREP=[[200,'Choisir mes dates de vol avec Corsair'],[150,'Vérifier ma carte d’identité'],[120,'Préparer mon dossier LADOM'],[60,'Demander l’assistance à Corsair pour mon handicap'],[45,'Savoir où je dors en France'],[21,'Faire la liste de ma valise'],[14,'Préparer mes médicaments et mes papiers médicaux'],[3,'Faire ma valise'],[1,'Garder mon billet sur mon téléphone']];
+let vyEdit=false;
+function vyInfo(){const v=vyD(),auj=parse(key(new Date())),dep=v.depart?parse(v.depart):new Date(2027,4,25),j=Math.max(0,Math.round((dep-auj)/864e5)),mis=v.verse.reduce((s,x)=>s+x.m,0),reste=Math.max(0,v.but-mis),mois=Math.max(1,(dep.getFullYear()-auj.getFullYear())*12+dep.getMonth()-auj.getMonth()),mk=key(auj).slice(0,7);
+ return {v,dep,j,mis,reste,p:v.but?Math.min(1,Math.max(0,mis/v.but)):0,parMois:Math.ceil(reste/mois),parSem:Math.ceil(reste/Math.max(1,Math.ceil(j/7))),ceMois:v.verse.filter(x=>!x.deja&&x.d.startsWith(mk)).reduce((s,x)=>s+x.m,0)}}
+function vyCarte(){
+ const I=vyInfo(),v=I.v,c='#3fb7b2';
+ const quand=v.depart?'le '+I.dep.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'fin mai';
+ const regl=`<div class="vy-regl">
+  <label class="vy-lab">Combien coûte mon voyage en tout ?<span>Billet Corsair, dodo, sorties, petits cadeaux…</span><input id="vyBut" inputmode="decimal" autocomplete="off" value="${v.but||''}" placeholder="par exemple 900"></label>
+  ${v.but?'':`<label class="vy-lab">Ce que j’ai déjà mis de côté<span>Écris 0 si tu commences</span><input id="vyDeja" inputmode="decimal" autocomplete="off" placeholder="par exemple 50"></label>`}
+  <label class="vy-lab">Mon jour de départ<span>Si tu le connais déjà</span><input id="vyDep" type="date" value="${v.depart}" min="2027-04-01" max="2027-07-31"></label>
+  <p><button class="btn" data-a="vyregl">C’est noté</button>${v.but?' <button class="btn sm" data-a="vyedit">Laisser comme ça</button>':''}</p></div>`;
+ const deg=Math.round(I.p*100);
+ const cag=`<div class="vy-cag"><svg viewBox="0 0 80 80" width="92" height="92" aria-hidden="true" style="flex:none"><circle cx="40" cy="40" r="32" fill="none" stroke="rgba(46,34,54,.1)" stroke-width="8"/><circle cx="40" cy="40" r="32" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="${Math.round(201*(1-I.p))}" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" font-family="Fraunces" font-size="19" fill="#2e2236">${deg}%</text></svg>
+  <div><p class="vy-gros">${vyEur(I.mis)} <span>sur ${vyEur(v.but)}</span></p>
+  <p class="vy-txt">${I.reste?`Il me reste ${vyEur(I.reste)}. Ça fait environ <b>${vyEur(I.parMois)} par mois</b>, ou ${vyEur(I.parSem)} par semaine.`:'Ma cagnotte est pleine. Je peux partir l’esprit léger ✨'}</p></div></div>
+  ${I.reste?`<p class="vy-mois">Ce mois-ci : ${vyEur(Math.max(0,I.ceMois))} de côté${I.ceMois>=I.parMois?' · objectif du mois atteint ✓':` · encore ${vyEur(I.parMois-Math.max(0,I.ceMois))} pour ce mois, à mon rythme`}</p>`:''}
+  <p class="un-cap un-cap2">J’ai mis de côté</p>
+  <div class="vy-plus">${[5,10,20,50].map(m=>`<button data-a="vyplus" data-m="${m}">+ ${m} €</button>`).join('')}</div>
+  <div class="vy-autre"><label class="sr" for="vyAutre">Autre montant</label><input id="vyAutre" inputmode="decimal" autocomplete="off" placeholder="Autre montant"><button class="btn sm" data-a="vyplus">Ajouter</button></div>
+  ${v.verse.length?`<ul class="vy-hist">${v.verse.slice(-3).reverse().map(x=>`<li><span>${x.deja?'Déjà de côté':parse(x.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><b>${x.m<0?'− '+vyEur(-x.m):'+ '+vyEur(x.m)}</b></li>`).join('')}</ul>`:''}
+  <p class="vy-pied"><button class="vy-lien" data-a="vymoins">J’ai eu besoin d’en reprendre</button> · <button class="vy-lien" data-a="vyedit">Changer mon objectif ou ma date</button></p>`;
+ const vis=VY_PREP.map((x,i)=>[x,i]).filter(([x,i])=>I.j<=x[0]||v.prep.includes(i)),plusTard=VY_PREP.length-vis.length;
+ const prep=`<p class="un-cap un-cap2">Ma préparation</p>
+  ${vis.map(([x,i])=>{const on=v.prep.includes(i);return`<button class="un-todo${on?' fait':''}" data-a="vyprep" data-i="${i}" aria-pressed="${on}"><span class="un-rond" style="border:2px solid ${c};${on?'background:'+c+';color:#fff':'color:transparent'}">✓</span><span class="un-txt">${esc(x[1])}</span></button>`}).join('')}
+  ${plusTard?`<p class="vy-txt">${plusTard} autre${plusTard>1?'s':''} étape${plusTard>1?'s':''} ${plusTard>1?'arriveront':'arrivera'} au bon moment.</p>`:''}`;
+ return `<section class="vy" aria-label="Mon voyage en France">
+  <p class="vy-compte">✈ Plus que <b>${I.j}</b> jour${I.j>1?'s':''} avant de décoller · ${quand}</p>
+  <p class="un-cap un-cap2">Ma cagnotte voyage</p>
+  ${!v.but||vyEdit?regl:cag}
+  ${prep}</section>`;
+}
+
 /* ---------- MON UNIVERS (maquette 2) ---------- */
 const UN_CAT=['Tout','Prendre soin','Créer','Apprendre','Organiser'];
 // [icône, nom, couleur, catégorie, description, objectif, à faire aujourd'hui, mot du coach, page liée]
@@ -1601,6 +1660,8 @@ let unFiltre=0,unSel=7;
 function unSemaine(i){let n=0;for(let j=0;j<7;j++){const l=st.log[key(add(new Date(),-j))];n+=((l&&l.univ&&l.univ[i])||[]).length}return Math.min(1,n/(UN[i][6].length*7))}
 function unCourt(i){const u=UN[i];
  if(u[1]==='Cuisine'){const f=st.frigo||{},n=['frigo','placard','congel','fruits'].reduce((s,k)=>s+((f[k]||[]).length),0);return n?n+' choses dans mes placards':'Mes placards à remplir'}
+ if(u[1]==='Voyage'){const I=vyInfo();return 'Plus que '+I.j+' jours'}
+ if(u[1]==='Budget'){const I=vyInfo();return I.v.but?'Cagnotte voyage '+Math.round(I.p*100)+' %':'Ma cagnotte à créer'}
  if(u[1]==='Paperasse')return (st.papier||[]).length?st.papier.length+' papier'+(st.papier.length>1?'s':'')+' en cours':'Rien en attente';
  if(u[1]==='Santé'){const r=(st.rdv||[]).filter(r=>r.date>=key(new Date())).sort((a,b)=>a.date.localeCompare(b.date))[0];return r?'Rendez-vous le '+parse(r.date).toLocaleDateString('fr-FR',parse(r.date).getFullYear()===new Date().getFullYear()?{day:'numeric',month:'long'}:{day:'numeric',month:'long',year:'numeric'}):'Aucun rendez-vous prévu'}
  if(u[1]==='Vision board')return (st.voeux||[]).length?st.voeux.length+' vœu'+(st.voeux.length>1?'x':'')+' dans le ciel':'Mes rêves à écrire';
@@ -1610,13 +1671,14 @@ const unIcone=(c,t)=>`display:grid;place-items:center;flex:none;width:${t}px;hei
 function vUnivers(){
  const k=key(new Date()),l=st.log[k]||{},dn=(l.univ&&l.univ[unSel])||[],u=UN[unSel],p=unSemaine(unSel);
  const lien=u[8]?(u[8].startsWith('coach:')?`<button class="btn sm" data-a="unlien" data-t="${u[8]}">Ouvrir mon coach ${esc(COACH[u[8].slice(6)].n)}</button>`:`<button class="btn sm" data-a="unlien" data-t="${u[8]}">Ouvrir ${({proj:'Projets',moi:'Bien-être',cuisine:'Cuisine',today:'Ma journée'})[u[8]]}</button>`):'';
- const fiche=`<aside class="card un-fiche" aria-live="polite"><div class="un-lueur" aria-hidden="true" style="background:${u[2]}"></div><div class="un-corps">
+ const vyOn=u[1]==='Voyage'||u[1]==='Budget';
+ const fiche=`<aside class="card un-fiche${vyOn?' long':''}" aria-live="polite"><div class="un-lueur" aria-hidden="true" style="background:${u[2]}"></div><div class="un-corps">
   <span style="${unIcone(u[2],60)}" aria-hidden="true">${u[0]}</span>
   <p class="un-cap" style="margin-top:14px">${UN_CAT[u[3]]}</p><h2 class="un-nom">${esc(u[1])}</h2><p class="un-desc">${esc(u[4])}</p>
   <div class="un-pct"><span style="color:${u[2]}">${Math.round(p*100)} %</span><span>cette semaine · ${esc(u[5])}</span></div>
   <p class="un-cap un-cap2">Aujourd'hui</p>
   ${u[6].map((t,i)=>{const on=dn.includes(i);return`<button class="un-todo${on?' fait':''}" data-a="untodo" data-i="${i}" aria-pressed="${on}"><span class="un-rond" style="border:2px solid ${u[2]};${on?'background:'+u[2]+';color:#fff':'color:transparent'}">✓</span><span class="un-txt">${esc(t)}</span></button>`}).join('')}
-  <p class="un-coach">${esc(u[7])}</p>${lien}</div></aside>`;
+  <p class="un-coach">${esc(u[7])}</p>${lien}${vyOn?vyCarte():''}</div></aside>`;
  return `<div class="un">
  <div class="un-tete"><div><p class="un-main">Tout ce qui me ressemble</p><h2 class="un-titre">Mon <i>univers</i></h2></div>
  <div class="un-filtres" role="group" aria-label="Filtrer mes domaines">${UN_CAT.map((c,i)=>`<button data-a="unfiltre" data-i="${i}" class="${i===unFiltre?'on':''}" aria-pressed="${i===unFiltre}">${c}</button>`).join('')}</div></div>
@@ -1798,6 +1860,14 @@ document.addEventListener('click',e=>{
  ansem(){const A=anD(),i=+b.dataset.i,v=A.sem[i]||'';A.sem[i]=AN_ORD[(AN_ORD.indexOf(v)+1)%4];if(!A.sem[i])delete A.sem[i];anW=i},
  unfiltre(){unFiltre=+b.dataset.i;return render(),'x'},
  unsel(){unSel=+b.dataset.i;render();if(innerWidth<900)$('.un-fiche')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return 'x'},
+ vyregl(){const v=vyD(),bu=vyNum($('#vyBut')?.value);if(!(bu>0)){toast('Écris juste un nombre, par exemple 900');return 'x'}
+  const de=$('#vyDeja')?vyNum($('#vyDeja').value):NaN,dp=$('#vyDep')?.value||'';v.but=bu;v.depart=/^\d{4}-\d{2}-\d{2}$/.test(dp)?dp:'';if(de>0)v.verse.push({d:key(new Date()),m:de,deja:1});vyEdit=false;toast('C’est noté ✨')},
+ vyplus(){const m=b.dataset.m?+b.dataset.m:vyNum($('#vyAutre')?.value);if(!(m>0)){toast('Écris juste un nombre, par exemple 15');return 'x'}
+  vyD().verse.push({d:key(new Date()),m});const I=vyInfo();toast(I.reste?'+ '+vyEur(m)+' ! Bravo, la France se rapproche ✈':'Ta cagnotte est pleine ! 🎉')},
+ vymoins(){const m=vyNum($('#vyAutre')?.value);if(!(m>0)){toast('Écris le montant dans « Autre montant », puis touche ici');$('#vyAutre')?.focus();return 'x'}
+  vyD().verse.push({d:key(new Date()),m:-m});toast('C’est noté. Ça arrive, tu continueras à ton rythme')},
+ vyedit(){vyEdit=!vyEdit;render();return 'x'},
+ vyprep(){const v=vyD(),i=+b.dataset.i;if(v.prep.includes(i))v.prep=v.prep.filter(x=>x!==i);else{v.prep.push(i);toast('Une étape de moins avant le départ ✓')}},
  untodo(){const l=L(key(new Date()));l.univ=l.univ||{};const d=l.univ[unSel]=l.univ[unSel]||[],i=+b.dataset.i;if(d.includes(i))l.univ[unSel]=d.filter(x=>x!==i);else{d.push(i);toast(['Bravo ! 🎉','Une de plus ✓','Fière de toi !'][Math.floor(Math.random()*3)])}},
  unlien(){const t=b.dataset.t;if(t.startsWith('coach:')){coach=t.slice(6);tab='coach'}else tab=t;try{history.replaceState(null,'','#'+tab)}catch(_){}scrollTo(0,0)},
  jrmo(){jrMo=+b.dataset.i;return render(),'x'},
